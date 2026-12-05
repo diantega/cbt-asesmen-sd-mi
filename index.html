@@ -33,6 +33,7 @@
       --primary-light: #dbeafe;
       --secondary: #0284c7;
       --success: #16a34a;
+      --success-dark: #146c32;
       --success-light: #dcfce7;
       --warning: #d97706;
       --warning-light: #fef3c7;
@@ -447,15 +448,22 @@
       color: #fff;
       border: none;
     }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-success:hover:not(:disabled) { background: #15803d; }
-    .btn-warning { background: var(--warning); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
     .btn-primary:hover:not(:disabled) {
       background: linear-gradient(135deg, var(--primary-dark) 0%, #c80826 100%);
       box-shadow: 0 4px 12px rgba(243, 11, 47, 0.35);
     }
+    .btn-success {
+      background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
+      color: #fff;
+      border: none;
+      box-shadow: 0 2px 6px rgba(20, 108, 50, 0.22);
+    }
+    .btn-success:hover:not(:disabled) {
+      background: linear-gradient(135deg, #15803d 0%, #0f5326 100%);
+      box-shadow: 0 4px 12px rgba(20, 108, 50, 0.35);
+    }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
     .sidebar-footer .btn-danger {
       border: 1.5px solid rgba(255, 255, 255, 0.75);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);

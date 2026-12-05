@@ -202,7 +202,8 @@
     }
     .sidebar {
       width: var(--sidebar-width);
-      background: var(--primary-dark);
+      /* Gradasi dari biru gelap (#1e3a8a) ke merah terang (#f30b2f) */
+      background: linear-gradient(180deg, var(--primary-dark) 0%, #1d4ed8 55%, #f30b2f 100%);
       color: #fff;
       display: flex;
       flex-direction: column;
@@ -441,13 +442,20 @@
       text-decoration: none;
     }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary) 0%, #f30b2f 100%);
+      color: #fff;
+      border: none;
+    }
     .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
     .btn-success { background: var(--success); color: #fff; }
     .btn-success:hover:not(:disabled) { background: #15803d; }
     .btn-warning { background: var(--warning); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, #c80826 100%);
+      box-shadow: 0 4px 12px rgba(243, 11, 47, 0.35);
+    }
     .btn-outline {
       background: #fff;
       border-color: var(--border);

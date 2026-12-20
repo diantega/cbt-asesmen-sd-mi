@@ -4544,7 +4544,7 @@
         RandomizeQuestions: 'TRUE',
         RandomizeOptions: 'TRUE',
         MaxAttempts: 1,
-        Token: Math.random().toString(36).substring(2, 8).toUpperCase(),
+        Token: '******',
         ShowScore: 'TRUE',
         ShowDiscussion: 'FALSE',
         KKM: 75,
@@ -4624,17 +4624,13 @@
             <label>Jumlah Soal Diambil</label>
             <input type="number" id="mdlExCount" class="form-control" value="${ex.QuestionCount || 20}" min="1">
           </div>
-          <div class="form-group">
+          <div class="form-group" style="display: none;">
             <label>Token Ujian (Kosongkan jika tanpa token)</label>
-            <input type="text" id="mdlExToken" class="form-control" value="${escapeHtml(ex.Token || '')}">
+            <input type="hidden" id="mdlExToken" class="form-control" value="${escapeHtml(ex.Token || '******')}">
           </div>
           <div class="form-group">
             <label>Batas Maksimal Percobaan Siswa</label>
             <input type="number" id="mdlExAttempts" class="form-control" value="${ex.MaxAttempts || 1}" min="1">
-          </div>
-          <div class="form-group">
-            <label>Standar KKM Ketuntasan</label>
-            <input type="number" id="mdlExKKM" class="form-control" value="${ex.KKM || 75}" min="0" max="100">
           </div>
         </div>
 
@@ -4723,9 +4719,15 @@
         SelectionMethod: document.getElementById('mdlExMethod').value,
         QuestionCount: parseInt(document.getElementById('mdlExCount').value, 10) || 20,
         SelectedQuestionIDs: selectedManualQs,
-        Token: document.getElementById('mdlExToken').value.trim(),
+        Token: (() => {
+          const existing = STATE.master.exams.find(x => x.ExamID === examId);
+          return existing ? (existing.Token || '******') : '******';
+        })(),
         MaxAttempts: parseInt(document.getElementById('mdlExAttempts').value, 10) || 1,
-        KKM: parseFloat(document.getElementById('mdlExKKM').value) || 75,
+        KKM: (() => {
+          const existing = STATE.master.exams.find(x => x.ExamID === examId);
+          return existing && existing.KKM ? existing.KKM : 75;
+        })(),
         RandomizeQuestions: document.getElementById('mdlExRandQ').checked,
         RandomizeOptions: document.getElementById('mdlExRandOpt').checked,
         ShowScore: document.getElementById('mdlExShowScore').checked,

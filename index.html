@@ -6790,7 +6790,6 @@
     }
     
     /* ================= MODUL RILIS TOKEN (TOGGLE SWITCH + AUTO-REFRESH 15 MENIT) ================= */
-   /* ================= MODUL RILIS TOKEN GLOBAL (1 TOKEN UNTUK SEMUA MAPEL) ================= */
     let _tokenListCache = [];
     let _tokenCountdownTimer = null;
     let _globalTokenState = {
@@ -6932,30 +6931,30 @@
            </button>`;
 
       container.innerHTML = `
-        <div style="background:#f8fbff; border:1.5px solid #dbeafe; border-radius:16px; padding:26px 28px; box-shadow:0 4px 14px rgba(29, 78, 216, 0.06);">
-          <!-- Header: Judul & Badge Status -->
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
-            <div style="display:flex; align-items:center; gap:10px; font-size:18px; font-weight:800; color:#1e3a8a;">
+        <div style="background:#f8fbff; border:1.5px solid #dbeafe; border-radius:16px; padding:32px 28px; box-shadow:0 4px 14px rgba(29, 78, 216, 0.06); text-align:center;">
+          <!-- Header: Judul & Badge Status (Rata Tengah) -->
+          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; margin-bottom:22px;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:10px; font-size:18px; font-weight:800; color:#1e3a8a;">
               <i class="fa-solid fa-key" style="color:#1e3a8a;"></i>
               <span>Token Ujian (Berubah setiap 15 menit)</span>
             </div>
             ${statusBadgeHtml}
           </div>
 
-          <!-- Tengah: Kotak Kode Token Putus-putus & Keterangan -->
-          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:20px; margin-bottom:22px;">
-            <div style="border:2px dashed #1d4ed8; background:#ffffff; border-radius:14px; padding:14px 28px; min-width:155px; text-align:center;">
-              <span id="globalTokenCodeText" style="font-family:monospace; font-size:30px; font-weight:900; color:${isOn ? '#1d4ed8' : '#1e3a8a'}; letter-spacing:2px;">
+          <!-- Tengah: Kotak Kode Token Putus-putus & Keterangan (Rata Tengah) -->
+          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; margin-bottom:24px;">
+            <div style="border:2px dashed #1d4ed8; background:#ffffff; border-radius:14px; padding:14px 36px; min-width:190px; text-align:center;">
+              <span id="globalTokenCodeText" style="font-family:monospace; font-size:32px; font-weight:900; color:${isOn ? '#1d4ed8' : '#1e3a8a'}; letter-spacing:4px;">
                 ${escapeHtml(spacedToken)}
               </span>
             </div>
-            <div style="font-size:15px; color:#64748b; font-weight:500;">
+            <div style="font-size:14.5px; color:#64748b; font-weight:500;">
               ${descText}
             </div>
           </div>
 
-          <!-- Bawah: Tombol Aksi -->
-          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+          <!-- Bawah: Tombol Aksi (Rata Tengah) -->
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px;">
             ${toggleBtnHtml}
           </div>
         </div>

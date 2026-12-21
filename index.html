@@ -6961,24 +6961,52 @@
       `;
     }
 
+    function isExamScheduledToday(item) {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const examDateStr = String(item.ExamDate || '').trim().substring(0, 10);
+      return examDateStr === todayStr;
+    }
+    
     async function handleGlobalToggleToken(turnOn) {
       if (_tokenListCache.length === 0) {
         showToast('Belum ada jadwal ujian untuk diterapkan token.', 'warning');
         return;
       }
 
-      const newTokenCode = turnOn ? generateSixCharAlphanumericToken() : '******';
-      const targetStatus = turnOn ? 'Aktif' : 'Selesai';
+      const scheduledToday = _tokenListCache.filter(item => isExamScheduledToday(item));
 
-      showLoading(turnOn ? 'Mengaktifkan token untuk semua mata ujian...' : 'Menonaktifkan token untuk semua mata ujian...');
+      if (turnOn && scheduledToday.length === 0) {
+        showToast('Tidak ada jadwal ujian yang berlangsung hari ini.', 'warning');
+        return;
+      }
+
+      const newTokenCode = turnOn ? generateSixCharAlphanumericToken() : '******';
+      let appliedCount = 0;
+
+      showLoading(turnOn ? 'Mengaktifkan token hanya untuk ujian sesuai jadwal...' : 'Menonaktifkan token...');
       try {
-        // Terapkan token yang sama ke seluruh jadwal ujian yang terdaftar
         for (const item of _tokenListCache) {
-          item._isToggleOn = turnOn;
-          item._activeTokenCode = turnOn ? newTokenCode : '';
-          item.Token = newTokenCode;
-          item.Status = targetStatus;
-          item.TokenState = turnOn ? 'ACTIVE' : 'CLOSED';
+          const isToday = isExamScheduledToday(item);
+          // Jika turnOn = true, hanya ujian hari ini yang dapat token & status Aktif
+          // Ujian di luar jadwal tetap '******' dan tidak ikut diaktifkan
+          const itemTurnOn = turnOn && isToday;
+          const itemToken = itemTurnOn ? newTokenCode : '******';
+          const itemStatus = itemTurnOn ? 'Aktif' : (item.Status === 'Aktif' ? 'Terjadwal' : item.Status);
+
+          if (!isToday && turnOn) {
+            // Lewati ujian yang tidak dijadwalkan hari ini agar tidak berubah
+            continue;
+          }
+
+          if (itemTurnOn) appliedCount++;
+
+          item._isToggleOn = itemTurnOn;
+          item._activeTokenCode = itemTurnOn ? itemToken : '';
+          item.Token = itemToken;
+          item.Status = itemStatus;
+          item.TokenState = itemTurnOn ? 'ACTIVE' : 'CLOSED';
 
           await callBackend('saveExamTokenScheduleAndControl', [STATE.token, {
             ExamID: item.ExamID,
@@ -6986,12 +7014,12 @@
             AutoRefreshToken: true,
             TokenReleaseStart: item.TokenReleaseStart || item.StartTime,
             TokenReleaseEnd: item.TokenReleaseEnd || item.EndTime,
-            Status: targetStatus,
-            Token: newTokenCode,
+            Status: itemStatus,
+            Token: itemToken,
             GenerateNewToken: false
           }], null);
 
-          syncTokenToMasterExams(item.ExamID, newTokenCode, targetStatus);
+          syncTokenToMasterExams(item.ExamID, itemToken, itemStatus);
         }
 
         _globalTokenState.isOn = turnOn;
@@ -7001,8 +7029,8 @@
 
         showToast(
           turnOn
-            ? `Token "${newTokenCode}" aktif untuk seluruh ${_tokenListCache.length} jadwal ujian.`
-            : 'Token dinonaktifkan. Siswa dapat langsung masuk ujian tanpa token.',
+            ? `Token "${newTokenCode}" aktif hanya untuk ${appliedCount} ujian yang terjadwal hari ini.`
+            : 'Token dinonaktifkan untuk seluruh ujian.',
           turnOn ? 'success' : 'warning'
         );
       } catch (err) {
@@ -7015,10 +7043,16 @@
     async function handleGlobalRefreshToken() {
       if (_tokenListCache.length === 0) return;
 
+      const scheduledToday = _tokenListCache.filter(item => isExamScheduledToday(item));
+      if (scheduledToday.length === 0) {
+        showToast('Tidak ada jadwal ujian yang berlangsung hari ini untuk di-refresh.', 'warning');
+        return;
+      }
+
       const freshToken = generateSixCharAlphanumericToken();
-      showLoading('Membuat token global baru untuk semua ujian...');
+      showLoading('Membuat token baru untuk ujian yang terjadwal hari ini...');
       try {
-        for (const item of _tokenListCache) {
+        for (const item of scheduledToday) {
           item._isToggleOn = true;
           item._activeTokenCode = freshToken;
           item.Token = freshToken;
@@ -7034,7 +7068,7 @@
         _globalTokenState.remainingSeconds = 900;
         renderTokenReleaseCards();
         startTokenAutoRefreshCountdown();
-        showToast('Token global baru dirilis: ' + freshToken, 'success');
+        showToast(`Token baru "${freshToken}" dirilis untuk ${scheduledToday.length} ujian hari ini.`, 'success');
       } catch (err) {
         showToast('Gagal me-refresh token global: ' + (err.message || err), 'error');
       } finally {

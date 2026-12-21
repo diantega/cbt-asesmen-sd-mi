@@ -1020,13 +1020,13 @@
         <form id="loginForm" onsubmit="handleLoginSubmit(event)">
           <div class="form-group">
             <label><i class="fa-solid fa-user"></i> Username</label>
-            <input type="text" id="loginUsername" class="form-control" placeholder="Masukkan Username" required autocomplete="username">
+            <input type="text" id="loginUsername" class="form-control" placeholder="Masukkan Username" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
           </div>
           <div class="form-group">
             <label><i class="fa-solid fa-lock"></i> Password</label>
-            <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan Password" required autocomplete="current-password">
+            <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan Password" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
           </div>
-          <button type="submit" class="btn btn-primary btn-block" style="padding:12px; font-size:15px; margin-top:10px;">
+          <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block" style="padding:12px; font-size:15px; margin-top:10px;">
             <i class="fa-solid fa-right-to-bracket"></i> Login Aplikasi
           </button>
         </form>
@@ -2666,10 +2666,29 @@
         });
 
         if (error) {
-          throw new Error(error.message || 'Gagal terhubung ke server Supabase.');
+          console.error('[CBT] RPC cbt_api error:', funcName, error);
+          let detail = error.message || 'Gagal terhubung ke server Supabase.';
+          if (error.code === 'PGRST202' || /could not find the function/i.test(detail)) {
+            detail = 'Fungsi cbt_api belum ada / signature-nya tidak cocok (p_action text, p_args jsonb) di Supabase. Jalankan ulang script SQL backend. Detail: ' + detail;
+          } else if (error.code === '42501' || /permission denied/i.test(detail)) {
+            detail = 'Akses ditolak ke fungsi cbt_api. Jalankan: GRANT EXECUTE ON FUNCTION cbt_api(text, jsonb) TO anon, authenticated; Detail: ' + detail;
+          } else if (/invalid api key|jwt/i.test(detail)) {
+            detail = 'API Key Supabase tidak valid. Periksa SUPABASE_CONFIG.anonKey. Detail: ' + detail;
+          }
+          throw new Error(detail);
         }
 
-        return data;
+        // Normalisasi: RPC kadang mengembalikan string JSON atau array berisi 1 objek
+        let out = data;
+        if (typeof out === 'string') {
+          try { out = JSON.parse(out); } catch (e) {}
+        }
+        if (Array.isArray(out) && out.length === 1 && out[0] && typeof out[0] === 'object' && !Array.isArray(out[0])
+            && (('cbt_api' in out[0]) || ('success' in out[0]))) {
+          out = ('cbt_api' in out[0]) ? out[0].cbt_api : out[0];
+          if (typeof out === 'string') { try { out = JSON.parse(out); } catch (e) {} }
+        }
+        return out;
       } catch (err) {
         const msg = (err && err.message) ? err.message : String(err);
         showToast(msg, 'error');
@@ -3013,47 +3032,84 @@
       const logo = s.SCHOOL_LOGO || 'https://lh3.googleusercontent.com/d/1id7yAuIhG830GCP0PPx-MWAZzSm8O8dI';
       const tp = 'TA ' + (s.ACADEMIC_YEAR || '2026/2027') + ' - ' + (s.SEMESTER || 'Ganjil');
 
-      document.getElementById('loginSchoolLogo').src = logo;
-      document.getElementById('loginSchoolName').textContent = name;
-      document.getElementById('loginSubtitle').textContent = 'Sistem Ujian Berbasis Komputer • ' + tp;
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      const setSrc = (id, v) => { const el = document.getElementById(id); if (el) el.src = v; };
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
 
-      document.getElementById('sidebarLogo').src = logo;
-      document.getElementById('sidebarSchoolName').textContent = name;
-      document.getElementById('sidebarAcademicYear').textContent = tp;
-      document.getElementById('topbarSchoolTitle').textContent = name + ' (' + tp + ')';
+      setSrc('loginSchoolLogo', logo);
+      setText('loginSchoolName', name);
+      setText('loginSubtitle', 'Sistem Ujian Berbasis Komputer • ' + tp);
 
-      document.getElementById('studentTopLogo').src = logo;
-      document.getElementById('studentTopSchool').textContent = name;
-      document.getElementById('studentTopSub').textContent = tp;
+      setSrc('sidebarLogo', logo);
+      setText('sidebarSchoolName', name);
+      setText('sidebarAcademicYear', tp);
+      setText('topbarSchoolTitle', name + ' (' + tp + ')');
 
-      document.getElementById('setSchoolName').value = s.SCHOOL_NAME || '';
-      document.getElementById('setAcademicYear').value = s.ACADEMIC_YEAR || '';
-      document.getElementById('setSemester').value = s.SEMESTER || 'Ganjil';
-      document.getElementById('setPrincipalName').value = s.PRINCIPAL_NAME || '';
-      document.getElementById('setPrincipalNip').value = s.PRINCIPAL_NIP || '';
-      document.getElementById('setSchoolLogoUrl').value = s.SCHOOL_LOGO || '';
-      document.getElementById('setSchoolAddress').value = s.SCHOOL_ADDRESS || '';
-      const tzEl = document.getElementById('setTimezone');
-      if (tzEl) tzEl.value = s.TIMEZONE || 'WIB';
+      setSrc('studentTopLogo', logo);
+      setText('studentTopSchool', name);
+      setText('studentTopSub', tp);
+
+      setVal('setSchoolName', s.SCHOOL_NAME || '');
+      setVal('setAcademicYear', s.ACADEMIC_YEAR || '');
+      setVal('setSemester', s.SEMESTER || 'Ganjil');
+      setVal('setPrincipalName', s.PRINCIPAL_NAME || '');
+      setVal('setPrincipalNip', s.PRINCIPAL_NIP || '');
+      setVal('setSchoolLogoUrl', s.SCHOOL_LOGO || '');
+      setVal('setSchoolAddress', s.SCHOOL_ADDRESS || '');
+      setVal('setTimezone', s.TIMEZONE || 'WIB');
     }
 
     /* ================= LOGIN & LOGOUT ================= */
     async function handleLoginSubmit(e) {
       e.preventDefault();
+      const btn = document.getElementById('loginSubmitBtn');
+      if (btn && btn.disabled) return;
+
       const username = document.getElementById('loginUsername').value.trim();
-      const password = document.getElementById('loginPassword').value.trim();
-      const res = await callBackend('loginUser', [{ username, password }], 'Memverifikasi akun...');
-      if (!res.success) {
-        showToast(res.message, 'error');
+      // Password TIDAK di-trim agar identik dengan yang tersimpan; hanya buang spasi/baris baru di ujung akibat copy-paste
+      const password = document.getElementById('loginPassword').value.replace(/[\r\n]+/g, '').trim();
+
+      if (!username || !password) {
+        showToast('Username dan password wajib diisi.', 'warning');
         return;
       }
-      STATE.token = res.session.token;
-      STATE.session = res.session;
-      STATE.settings = res.settings || {};
-      localStorage.setItem('CBT_PRO_SESSION_TOKEN', STATE.token);
-      applySchoolBranding();
-      showToast('Selamat datang, ' + STATE.session.FullName + '!', 'success');
-      routeByRole();
+
+      if (btn) btn.disabled = true;
+      try {
+        let res = await callBackend('loginUser', [{ username, password }], 'Memverifikasi akun...');
+
+        if (!res || typeof res !== 'object') {
+          showToast('Respons server tidak valid saat login. Periksa fungsi loginUser di Supabase.', 'error');
+          console.error('[CBT] Respons loginUser tidak valid:', res);
+          return;
+        }
+        if (!res.success) {
+          showToast(res.message || 'Username atau password salah.', 'error');
+          return;
+        }
+
+        const session = res.session || res.user || null;
+        const token = (session && session.token) || res.token || '';
+        if (!session || !token) {
+          showToast('Login berhasil tetapi server tidak mengirim sesi/token. Periksa fungsi loginUser.', 'error');
+          console.error('[CBT] Respons loginUser tanpa session/token:', res);
+          return;
+        }
+        session.token = token;
+
+        STATE.token = token;
+        STATE.session = session;
+        STATE.settings = res.settings || STATE.settings || {};
+        try { localStorage.setItem('CBT_PRO_SESSION_TOKEN', STATE.token); } catch (err) {}
+        try { applySchoolBranding(); } catch (err) { console.error('[CBT] applySchoolBranding:', err); }
+        showToast('Selamat datang, ' + (STATE.session.FullName || username) + '!', 'success');
+        routeByRole();
+      } catch (err) {
+        // callBackend sudah menampilkan toast; catat detail di console agar mudah dilacak
+        console.error('[CBT] Login gagal:', err);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     async function handleLogout() {

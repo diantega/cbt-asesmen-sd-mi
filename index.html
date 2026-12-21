@@ -4567,6 +4567,7 @@
         Token: '******',
         ShowScore: 'TRUE',
         ShowDiscussion: 'FALSE',
+        RequireCamera: 'FALSE',
         KKM: 75,
         Status: 'Aktif'
       };
@@ -4655,8 +4656,8 @@
           <div class="form-group">
             <label>Pantau Live Snapshot Kamera (Opsional)</label>
             <select id="mdlExRequireCamera" class="form-control">
-              <option value="FALSE" ...>Nonaktif (Default — Tanpa Kamera)</option>
-              <option value="TRUE" ...>Aktif (Ambil Foto Kamera Berkala)</option>
+              <option value="FALSE" ${String(ex.RequireCamera || 'FALSE').toUpperCase() !== 'TRUE' ? 'selected' : ''}>Nonaktif (Default — Tanpa Kamera)</option>
+              <option value="TRUE" ${String(ex.RequireCamera || 'FALSE').toUpperCase() === 'TRUE' ? 'selected' : ''}>Aktif (Ambil Foto Kamera Berkala)</option>
             </select>
           </div>
         </div>
@@ -4744,10 +4745,10 @@
         EndTime: document.getElementById('mdlExEnd').value,
         DurationMinutes: parseInt(document.getElementById('mdlExDuration').value, 10) || 60,
         SelectionMethod: document.getElementById('mdlExMethod').value,
+        SelectionMethod: document.getElementById('mdlExMethod').value,
         QuestionCount: parseInt(document.getElementById('mdlExCount').value, 10) || 20,
         SelectedQuestionIDs: selectedManualQs,
-        MaxAttempts: Number(document.getElementById('mdlExAttempts')?.value) || 1,
-        RequireCamera: document.getElementById('mdlExRequireCamera')?.value || 'FALSE'
+        RequireCamera: document.getElementById('mdlExRequireCamera')?.value || 'FALSE',
         Token: (() => {
           const existing = STATE.master.exams.find(x => x.ExamID === examId);
           return existing ? (existing.Token || '******') : '******';
@@ -5804,38 +5805,77 @@
       const res = await callBackend('getExamMonitoringData', [STATE.token, examId], 'Memuat data monitoring & kecurangan...');
       if (!res || !res.success) return;
 
+      const list = res.monitoring || [];
+      window._monitoringCache = list;
+
       const tbody = document.getElementById('monitoringTableBody');
-      if (!res.monitoring || res.monitoring.length === 0) {
+      if (list.length === 0) {
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">Belum ada peserta aktif pada ujian yang dipilih.</td></tr>';
+      } else {
+        tbody.innerHTML = list.map((m, idx) => `
+          <tr>
+            <td>
+              <strong>${escapeHtml(m.StudentName)}</strong>
+              <div style="font-size:11.5px; color:var(--text-muted);">NIS: ${escapeHtml(m.NIS)}</div>
+            </td>
+            <td><span class="badge badge-blue">${escapeHtml(m.ClassName)}</span></td>
+            <td style="font-size:12.5px;">${escapeHtml(m.ExamTitle)}</td>
+            <td><span class="badge ${m.Status === 'SUBMITTED' ? 'badge-green' : 'badge-yellow'}">${escapeHtml(m.Status)}</span></td>
+            <td>${m.IsLoggedIn ? '<span class="badge badge-green">Aktif / Terkunci</span>' : '<span class="badge badge-gray">Offline</span>'}</td>
+            <td>
+              ${m.CheatCount > 0
+                ? `<span class="badge badge-red" style="cursor:pointer;" onclick="openCheatLogDetailModal(${idx})" title="Klik untuk melihat riwayat waktu">
+                     <i class="fa-solid fa-triangle-exclamation"></i> ${m.CheatCount}x Pelanggaran
+                   </span>
+                   <div style="font-size:11px; color:var(--danger); margin-top:3px;">Terakhir: ${escapeHtml(m.LastCheatTime)}</div>`
+                : '<span class="badge badge-green">Aman (0)</span>'}
+            </td>
+            <td>
+              <button class="btn btn-warning btn-sm" onclick="handleResetStudentLogin('${m.StudentID}', '${escapeHtml(m.StudentName)}')">
+                <i class="fa-solid fa-unlock-keyhole"></i> Reset Login
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      renderMonitoringCameraGrid(list);
+    }
+
+    function renderMonitoringCameraGrid(monitoringList) {
+      const grid = document.getElementById('monitoringCameraGrid');
+      if (!grid) return;
+
+      const list = Array.isArray(monitoringList) ? monitoringList : (window._monitoringCache || []);
+      const withSnapshots = list.filter(m => m.LastSnapshotURL || m.SnapshotURL || m.CameraSnapshotURL);
+
+      if (withSnapshots.length === 0) {
+        grid.innerHTML = `
+          <div style="grid-column:1/-1; text-align:center; padding:28px; background:#f8fafc; border:1px dashed var(--border); border-radius:12px; color:var(--text-muted);">
+            <i class="fa-solid fa-video-slash" style="font-size:24px; margin-bottom:8px; display:block;"></i>
+            Belum ada tangkapan kamera (snapshot) yang diterima. Pastikan ujian mengaktifkan <strong>Live Snapshot Kamera</strong> dan siswa mengizinkan akses kamera.
+          </div>
+        `;
         return;
       }
 
-      window._monitoringCache = res.monitoring;
-      tbody.innerHTML = res.monitoring.map((m, idx) => `
-        <tr>
-          <td>
-            <strong>${escapeHtml(m.StudentName)}</strong>
-            <div style="font-size:11.5px; color:var(--text-muted);">NIS: ${escapeHtml(m.NIS)}</div>
-          </td>
-          <td><span class="badge badge-blue">${escapeHtml(m.ClassName)}</span></td>
-          <td style="font-size:12.5px;">${escapeHtml(m.ExamTitle)}</td>
-          <td><span class="badge ${m.Status === 'SUBMITTED' ? 'badge-green' : 'badge-yellow'}">${escapeHtml(m.Status)}</span></td>
-          <td>${m.IsLoggedIn ? '<span class="badge badge-green">Aktif / Terkunci</span>' : '<span class="badge badge-gray">Offline</span>'}</td>
-          <td>
-            ${m.CheatCount > 0
-              ? `<span class="badge badge-red" style="cursor:pointer;" onclick="openCheatLogDetailModal(${idx})" title="Klik untuk melihat riwayat waktu">
-                   <i class="fa-solid fa-triangle-exclamation"></i> ${m.CheatCount}x Pelanggaran
-                 </span>
-                 <div style="font-size:11px; color:var(--danger); margin-top:3px;">Terakhir: ${escapeHtml(m.LastCheatTime)}</div>`
-              : '<span class="badge badge-green">Aman (0)</span>'}
-          </td>
-          <td>
-            <button class="btn btn-warning btn-sm" onclick="handleResetStudentLogin('${m.StudentID}', '${escapeHtml(m.StudentName)}')">
-              <i class="fa-solid fa-unlock-keyhole"></i> Reset Login
-            </button>
-          </td>
-        </tr>
-      `).join('');
+      grid.innerHTML = withSnapshots.map(m => {
+        const imgUrl = m.LastSnapshotURL || m.SnapshotURL || m.CameraSnapshotURL;
+        const timeText = m.LastSnapshotTime || m.SnapshotUpdatedAt || '-';
+        return `
+          <div class="snapshot-card">
+            <img src="${escapeHtml(imgUrl)}" alt="Snapshot ${escapeHtml(m.StudentName)}" loading="lazy" onerror="this.src='https://placehold.co/400x260/0f172a/ffffff?text=Gambar+Tidak+Tersedia';">
+            <div style="padding:10px 12px; font-size:12px;">
+              <div style="font-weight:700; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(m.StudentName)}</div>
+              <div style="color:var(--text-muted); font-size:11px; margin-top:2px;">${escapeHtml(m.ClassName)} • ${escapeHtml(m.ExamTitle)}</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                <span class="badge ${m.Status === 'SUBMITTED' ? 'badge-green' : 'badge-yellow'}">${escapeHtml(m.Status)}</span>
+                <span style="font-size:10.5px; color:var(--text-muted);"><i class="fa-regular fa-clock"></i> ${escapeHtml(timeText)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function switchMonitoringSubView(view) {
@@ -5851,6 +5891,7 @@
         camWrap.classList.remove('hidden');
         if (btnTable) btnTable.classList.replace('btn-primary', 'btn-outline');
         if (btnCam) btnCam.classList.replace('btn-outline', 'btn-primary');
+        renderMonitoringCameraGrid(window._monitoringCache || []);
       } else {
         camWrap.classList.add('hidden');
         tableWrap.classList.remove('hidden');
@@ -5858,6 +5899,7 @@
         if (btnCam) btnCam.classList.replace('btn-primary', 'btn-outline');
       }
     }
+    
     function openCheatLogDetailModal(idx) {
       const m = (window._monitoringCache || [])[idx];
       if (!m) return;

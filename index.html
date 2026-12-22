@@ -1865,15 +1865,45 @@
 
         <!-- ==================== TAB 14: MONITORING, KECURANGAN & RESET LOGIN ==================== -->
         <section id="tabMonitoring" class="teacher-tab hidden">
-          <div class="page-header">
+          <div class="page-header" style="flex-direction:column; align-items:flex-start; gap:14px;">
             <div class="page-title">
-              <h1>Monitoring Ujian, Deteksi Kecurangan & Reset Login</h1>
-              <p>Pantau peserta yang berpindah tab/keluar browser secara real-time dan lakukan reset login jika peserta terkunci.</p>
+              <h1>Monitoring Ujian, Reset Login</h1>
+              <p>Kelola mode keamanan browser/Exambro, pantau pelanggaran, dan reset login peserta.</p>
             </div>
-            <button class="btn btn-primary" onclick="loadMonitoringData()">
-              <i class="fa-solid fa-arrows-rotate"></i> Muat Ulang Monitoring
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button type="button" class="btn btn-primary" onclick="loadMonitoringData()">
+                <i class="fa-solid fa-arrows-rotate"></i> Muat Ulang Monitoring
+              </button>
+              <button type="button" class="btn btn-warning" onclick="handleMassResetLogin()">
+                <i class="fa-solid fa-unlock-keyhole"></i> Reset Login Massal
+              </button>
+              <button type="button" class="btn btn-danger" onclick="handleMassForceCloseExam()">
+                <i class="fa-solid fa-hand"></i> Hentikan Paksa Massal
+              </button>
+              <button type="button" class="btn btn-outline" onclick="handleClearLoginHistory()">
+                <i class="fa-solid fa-eraser"></i> Bersihkan Riwayat Login
+              </button>
+              <button type="button" class="btn btn-outline" style="color:var(--danger); border-color:#fecaca;" onclick="handleDeleteExamHistory()">
+                <i class="fa-solid fa-trash-can"></i> Hapus Histori Ujian
+              </button>
+            </div>
+          </div>
+
+          <!-- KARTU KEAMANAN BROWSER CBT (MODE EXAMBRO) -->
+          <div class="card" style="text-align:center; padding:24px 20px;">
+            <div style="display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+              <i class="fa-solid fa-shield-halved" style="font-size:18px; color:var(--text-main);"></i>
+              <strong style="font-size:15.5px; color:var(--text-main);">Keamanan Browser CBT (Mode Exambro)</strong>
+              <span id="exambroStatusBadge" class="badge badge-green">AKTIF (Browser Biasa)</span>
+            </div>
+            <p style="font-size:13px; color:var(--text-muted); max-width:720px; margin:0 auto 16px;">
+              Nonaktifkan keamanan browser jika siswa mengerjakan menggunakan aplikasi <strong>Exambro</strong> agar tidak terjadi bentrok deteksi fullscreen/fokus.
+            </p>
+            <button type="button" id="btnToggleExambroMode" class="btn btn-warning" onclick="handleToggleExambroMode()">
+              <i class="fa-solid fa-mobile-screen-button"></i> Nonaktifkan Keamanan (Pakai Exambro)
             </button>
           </div>
+
           <div class="card">
             <div class="toolbar-filter">
               <select id="monitoringExamSelect" class="form-control" style="min-width:300px;" onchange="loadMonitoringData()">
@@ -1881,22 +1911,22 @@
               </select>
             </div>
             <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-                <button type="button" id="btnMonTabTable" class="btn btn-primary btn-sm" onclick="switchMonitoringSubView('TABLE')">
-                  <i class="fa-solid fa-table"></i> Tabel Monitoring
-                </button>
-                <button type="button" id="btnMonTabCam" class="btn btn-outline btn-sm" onclick="switchMonitoringSubView('CAMERA')">
-                  <i class="fa-solid fa-video"></i> Live Snapshot Kamera
+              <button type="button" id="btnMonTabTable" class="btn btn-primary btn-sm" onclick="switchMonitoringSubView('TABLE')">
+                <i class="fa-solid fa-table"></i> Tabel Monitoring
+              </button>
+              <button type="button" id="btnMonTabCam" class="btn btn-outline btn-sm" onclick="switchMonitoringSubView('CAMERA')">
+                <i class="fa-solid fa-video"></i> Live Snapshot Kamera
+              </button>
+            </div>
+            <div id="monitoringCameraGridWrap" class="hidden">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <div style="font-size:12.5px; color:var(--text-muted);">Menampilkan tangkapan kamera terbaru dari siswa pada ujian yang mengaktifkan fitur <strong>Live Snapshot Kamera</strong>.</div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="loadMonitoringData()">
+                  <i class="fa-solid fa-arrows-rotate"></i> Segarkan Snapshot
                 </button>
               </div>
-              <div id="monitoringCameraGridWrap" class="hidden">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                  <div style="font-size:12.5px; color:var(--text-muted);">Menampilkan tangkapan kamera terbaru dari siswa pada ujian yang mengaktifkan fitur <strong>Live Snapshot Kamera</strong>.</div>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="loadMonitoringData()">
-                    <i class="fa-solid fa-arrows-rotate"></i> Segarkan Snapshot
-                  </button>
-                </div>
-                <div id="monitoringCameraGrid" class="snapshot-grid"></div>
-              </div>
+              <div id="monitoringCameraGrid" class="snapshot-grid"></div>
+            </div>
             <div id="monitoringTableWrap" class="table-responsive">
               <table class="data-table">
                 <thead>
@@ -5315,17 +5345,21 @@
       document.getElementById('runnerStudentIdentity').textContent = `Peserta: ${res.student.FullName} (${res.student.NIS} - ${res.student.ClassName})`;
 
       _cheatCount = 0;
-      _cheatListenerActive = true;
+      _cheatListenerActive = !isExambroModeEnabled();
       const cheatBadge = document.getElementById('cheatWarningBadge');
       if (cheatBadge) cheatBadge.classList.add('hidden');
 
       await requestExamFullscreen();
-      if (isSplitScreenDetected()) {
-        showAntiCheatLockScreen(
-          'SPLIT SCREEN TERDETEKSI!',
-          'Nonaktifkan fitur Split Screen di perangkat Anda terlebih dahulu sebelum mengerjakan soal.'
-        );
+      if (_cheatListenerActive) {
+        await requestExamFullscreen();
+        if (isSplitScreenDetected()) {
+          showAntiCheatLockScreen(
+            'SPLIT SCREEN TERDETEKSI!',
+            'Nonaktifkan fitur Split Screen di perangkat Anda terlebih dahulu sebelum mengerjakan soal.'
+          );
+        }
       }
+      ```[cite: 8, 9]
       
       startExamCountdownTimer();
       renderCurrentExamQuestion();
@@ -6005,6 +6039,174 @@
         }
       } else {
         showToast(res.message, 'error');
+      }
+    }
+
+    /* --- KONTROL MODE EXAMBRO & AKSI MASSAL MONITORING --- */
+    function isExambroModeEnabled() {
+      const val = STATE.settings && STATE.settings.EXAMBRO_MODE;
+      return String(val).toUpperCase() === 'TRUE' || localStorage.getItem('CBT_PRO_EXAMBRO_MODE') === 'TRUE';
+    }
+
+    function updateExambroModeUI() {
+      const badge = document.getElementById('exambroStatusBadge');
+      const btn = document.getElementById('btnToggleExambroMode');
+      if (!badge || !btn) return;
+
+      const isExambro = isExambroModeEnabled();
+      if (isExambro) {
+        badge.className = 'badge badge-yellow';
+        badge.textContent = 'NONAKTIF (Mode Exambro)';
+        btn.className = 'btn btn-success';
+        btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Aktifkan Keamanan (Browser Biasa)';
+      } else {
+        badge.className = 'badge badge-green';
+        badge.textContent = 'AKTIF (Browser Biasa)';
+        btn.className = 'btn btn-warning';
+        btn.innerHTML = '<i class="fa-solid fa-mobile-screen-button"></i> Nonaktifkan Keamanan (Pakai Exambro)';
+      }
+    }
+
+    async function handleToggleExambroMode() {
+      const currentlyExambro = isExambroModeEnabled();
+      const nextExambro = !currentlyExambro;
+
+      const ok = await showConfirmDialog({
+        title: nextExambro ? 'Nonaktifkan Keamanan Browser?' : 'Aktifkan Kembali Keamanan Browser?',
+        message: nextExambro
+          ? 'Mode <strong>Exambro</strong> akan diaktifkan. Deteksi fullscreen, pindah tab, dan blur layar akan dinonaktifkan agar tidak bentrok dengan aplikasi Exambro.'
+          : 'Keamanan browser biasa akan diaktifkan kembali (wajib fullscreen dan deteksi pindah tab aktif).',
+        confirmText: nextExambro ? 'Ya, Pakai Exambro' : 'Ya, Aktifkan Keamanan',
+        type: 'warning',
+        icon: nextExambro ? 'fa-mobile-screen-button' : 'fa-shield-halved'
+      });
+      if (!ok) return;
+
+      localStorage.setItem('CBT_PRO_EXAMBRO_MODE', nextExambro ? 'TRUE' : 'FALSE');
+      if (!STATE.settings) STATE.settings = {};
+      STATE.settings.EXAMBRO_MODE = nextExambro ? 'TRUE' : 'FALSE';
+      updateExambroModeUI();
+
+      try {
+        await callBackend('saveSchoolSettings', [STATE.token, { EXAMBRO_MODE: nextExambro ? 'TRUE' : 'FALSE' }], 'Menyimpan pengaturan mode keamanan...');
+      } catch (e) {}
+
+      showToast(
+        nextExambro
+          ? 'Mode Exambro AKTIF. Keamanan browser biasa dinonaktifkan.'
+          : 'Keamanan browser biasa kembali AKTIF.',
+        nextExambro ? 'warning' : 'success'
+      );
+    }
+
+    async function handleMassResetLogin() {
+      const examId = document.getElementById('monitoringExamSelect').value;
+      const list = (window._monitoringCache || []).filter(m => m.IsLoggedIn);
+      if (list.length === 0) {
+        showToast('Tidak ada siswa dengan status login aktif untuk di-reset.', 'info');
+        return;
+      }
+
+      const ok = await showConfirmDialog({
+        title: 'Reset Login Massal?',
+        message: `Sesi login untuk <strong>${list.length} siswa</strong> yang sedang aktif/terkunci akan di-reset secara bersamaan agar bisa login kembali.`,
+        confirmText: 'Ya, Reset Semua',
+        type: 'warning',
+        icon: 'fa-unlock-keyhole'
+      });
+      if (!ok) return;
+
+      showLoading('Mereset login massal...');
+      try {
+        for (const m of list) {
+          await callBackend('resetStudentLogin', [STATE.token, m.StudentID], null);
+        }
+        showToast(`Berhasil mereset login ${list.length} siswa.`, 'success');
+        await refreshTeacherData();
+        await loadMonitoringData();
+      } catch (e) {
+        showToast('Sebagian login gagal di-reset: ' + (e.message || e), 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function handleMassForceCloseExam() {
+      const examId = document.getElementById('monitoringExamSelect').value;
+      const activeList = (window._monitoringCache || []).filter(m => m.Status !== 'SUBMITTED');
+      if (activeList.length === 0) {
+        showToast('Tidak ada sesi ujian aktif yang perlu dihentikan paksa.', 'info');
+        return;
+      }
+
+      const ok = await showConfirmDialog({
+        title: 'Hentikan Paksa Massal?',
+        message: `<strong>${activeList.length} sesi ujian</strong> yang sedang berlangsung akan dihentikan paksa dan dikumpulkan otomatis.`,
+        confirmText: 'Ya, Hentikan Paksa',
+        type: 'danger',
+        icon: 'fa-hand'
+      });
+      if (!ok) return;
+
+      showLoading('Menghentikan paksa ujian massal...');
+      try {
+        for (const m of activeList) {
+          if (m.ParticipantID) {
+            await callBackend('submitStudentExam', [STATE.token, m.ParticipantID, true], null);
+          }
+        }
+        showToast(`${activeList.length} sesi ujian berhasil dihentikan paksa.`, 'success');
+        await loadMonitoringData();
+      } catch (e) {
+        showToast('Gagal menghentikan paksa: ' + (e.message || e), 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function handleClearLoginHistory() {
+      const ok = await showConfirmDialog({
+        title: 'Bersihkan Riwayat Login?',
+        message: 'Seluruh status login siswa yang masih tersisa (offline/terkunci) akan dibersihkan.',
+        confirmText: 'Ya, Bersihkan',
+        type: 'warning',
+        icon: 'fa-eraser'
+      });
+      if (!ok) return;
+
+      try {
+        const res = await callBackend('clearLoginHistory', [STATE.token], 'Membersihkan riwayat login...');
+        if (res && res.success) {
+          showToast(res.message || 'Riwayat login berhasil dibersihkan.', 'success');
+          refreshTeacherData();
+          loadMonitoringData();
+        }
+      } catch (e) {
+        showToast('Pastikan aksi clearLoginHistory sudah tersedia di RPC Supabase.', 'warning');
+      }
+    }
+
+    async function handleDeleteExamHistory() {
+      const examId = document.getElementById('monitoringExamSelect').value;
+      const targetText = examId ? 'ujian yang dipilih' : 'SEMUA ujian';
+      const ok = await showConfirmDialog({
+        title: 'Hapus Histori Ujian?',
+        message: `Tindakan ini akan menghapus data riwayat pengerjaan & pelanggaran pada <strong>${targetText}</strong>. Pastikan Anda sudah melakukan backup.`,
+        confirmText: 'Ya, Hapus Histori',
+        type: 'danger',
+        icon: 'fa-trash-can'
+      });
+      if (!ok) return;
+
+      try {
+        const res = await callBackend('deleteExamHistory', [STATE.token, examId], 'Menghapus histori ujian...');
+        if (res && res.success) {
+          showToast(res.message || 'Histori ujian berhasil dihapus.', 'success');
+          refreshTeacherData();
+          loadMonitoringData();
+        }
+      } catch (e) {
+        showToast('Pastikan aksi deleteExamHistory sudah tersedia di RPC Supabase.', 'warning');
       }
     }
 

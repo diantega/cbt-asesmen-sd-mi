@@ -1481,7 +1481,7 @@
                 <option value="MENJODOHKAN">Menjodohkan</option>
                 <option value="BENAR_SALAH">Benar / Salah</option>
               </select>
-              <input type="text" id="filterQTopic" class="form-control" placeholder="Filter materi/topik..." oninput="loadFilteredQuestions()">
+              <input type="text" id="filterQTopic" class="form-control" placeholder="Filter materi/topik..." oninput="debouncedLoadFilteredQuestions()">
             </div>
 
             <div class="table-responsive">
@@ -3114,6 +3114,8 @@
 
     async function handleLogout() {
       _cheatListenerActive = false;
+      clearInterval(_tokenCountdownTimer);
+      _tokenCountdownTimer = null;
       if (STATE.examRunner.timerInterval) {
         clearInterval(STATE.examRunner.timerInterval);
       }
@@ -3167,6 +3169,10 @@
         showToast('Akses ditolak: Menu ini hanya tersedia untuk Administrator.', 'warning');
         return;
       }
+      if (STATE.session && STATE.session.Role !== 'ADMIN' && tabId === 'tabBackupRestore') {
+        showToast('Akses ditolak: Menu Backup & Restore hanya tersedia untuk Administrator.', 'warning');
+        return;
+      }
 
       document.querySelectorAll('.teacher-tab').forEach(sec => sec.classList.add('hidden'));
       const target = document.getElementById(tabId);
@@ -3188,6 +3194,8 @@
         loadTokenReleaseDashboard();
       } else if (tabId === 'tabPrintAdmin') {
         renderBeritaAcaraTable();
+      } else if (tabId === 'tabBackupRestore') {
+        initBackupRestorePanel();
       }
     }
 
@@ -3853,6 +3861,16 @@
     }
 
     /* ================= CRUD 6: EDITOR & PENGELOLAAN 4 JENIS SOAL ================= */
+    function debounce(fn, delay = 400) {
+      let timer = null;
+      return function (...args) {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), delay);
+      };
+    }
+
+    const debouncedLoadFilteredQuestions = debounce(() => loadFilteredQuestions(), 500);
+
     async function loadFilteredQuestions() {
       const filters = {
         BankID: document.getElementById('filterQBank').value,
@@ -3877,7 +3895,7 @@
       tbody.innerHTML = STATE.questionsList.map((q, idx) => {
         const keyDisplay = typeof q.AnswerKey === 'object' ? JSON.stringify(q.AnswerKey) : String(q.AnswerKey);
         const imgThumb = q.QuestionImageURL
-          ? `<img src="${escapeHtml(q.QuestionImageURL)}" alt="Gambar Soal" style="max-height:70px; border-radius:6px; margin-top:6px; display:block; border:1px solid var(--border);">`
+          ? `<img loading="lazy" src="${escapeHtml(q.QuestionImageURL)}" alt="Gambar Soal" style="max-height:70px; border-radius:6px; margin-top:6px; display:block; border:1px solid var(--border);">`
           : '';
         return `
           <tr>
@@ -4336,12 +4354,12 @@
 
       tbody.innerHTML = list.map((q, idx) => {
         const qImgHtml = q.QuestionImageURL
-          ? `<img src="${escapeHtml(q.QuestionImageURL)}" style="max-height:85px; border-radius:6px; margin-top:6px; border:1px solid var(--border); display:block;">`
+          ? `<img loading="lazy" src="${escapeHtml(q.QuestionImageURL)}" style="max-height:85px; border-radius:6px; margin-top:6px; border:1px solid var(--border); display:block;">`
           : '';
 
         const optsHtml = (q.Options || []).map(o => {
           const oImg = o.OptionImageURL
-            ? `<br><img src="${escapeHtml(o.OptionImageURL)}" style="max-height:55px; border-radius:4px; margin-top:4px;">`
+            ? `<br><img loading="lazy" src="${escapeHtml(o.OptionImageURL)}" style="max-height:55px; border-radius:4px; margin-top:4px;">`
             : '';
           if (q.QuestionType === 'MENJODOHKAN') {
             return `<div style="margin-bottom:4px;"><b>${escapeHtml(o.OptionLabel)}.</b> ${escapeHtml(o.OptionText)} &rarr; <span class="badge badge-blue">${escapeHtml(o.PairText)}</span>${oImg}</div>`;
@@ -7093,19 +7111,6 @@
     const CBT_APP_VERSION = 'v2.6';
     const CBT_COMPATIBLE_VERSIONS = ['v2.4', 'v2.5', 'v2.6'];
     let _parsedRestorePayload = null;
-
-    // 1. Update Proteksi Role pada switchTeacherTab
-    const _origSwitchTeacherTab = switchTeacherTab;
-    switchTeacherTab = function(tabId) {
-      if (STATE.session && STATE.session.Role !== 'ADMIN' && tabId === 'tabBackupRestore') {
-        showToast('Akses ditolak: Menu Backup & Restore hanya tersedia untuk Administrator.', 'warning');
-        return;
-      }
-      _origSwitchTeacherTab(tabId);
-      if (tabId === 'tabBackupRestore') {
-        initBackupRestorePanel();
-      }
-    };
 
     function initBackupRestorePanel() {
       updateBackupFilenamePreview();

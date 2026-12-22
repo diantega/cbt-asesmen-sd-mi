@@ -1026,9 +1026,10 @@
             <label><i class="fa-solid fa-lock"></i> Password</label>
             <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan Password" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
           </div>
-          <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block" style="padding:12px; font-size:15px; margin-top:10px;">
+          <button type="submit" id="loginSubmitBtn" onclick="handleLoginSubmit(event)" class="btn btn-primary btn-block" style="padding:12px; font-size:15px; margin-top:10px;">
             <i class="fa-solid fa-right-to-bracket"></i> Login Aplikasi
           </button>
+          <div id="loginStatus" role="alert" style="margin-top:10px; font-size:13px; text-align:center; color:var(--danger);"></div>
         </form>
 
         <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border); font-size:12px; color:var(--text-muted); line-height:1.65;">
@@ -3094,13 +3095,15 @@
       e.preventDefault();
       const btn = document.getElementById('loginSubmitBtn');
       if (btn && btn.disabled) return;
+      const status = (msg) => { document.getElementById('loginStatus').textContent = msg; };
+      status('');
 
       const username = document.getElementById('loginUsername').value.trim();
       // Password TIDAK di-trim agar identik dengan yang tersimpan; hanya buang spasi/baris baru di ujung akibat copy-paste
       const password = document.getElementById('loginPassword').value.replace(/[\r\n]+/g, '').trim();
 
       if (!username || !password) {
-        showToast('Username dan password wajib diisi.', 'warning');
+        status('Username dan password wajib diisi.');
         return;
       }
 
@@ -3109,19 +3112,19 @@
         let res = await callBackend('loginUser', [{ username, password }], 'Memverifikasi akun...');
 
         if (!res || typeof res !== 'object') {
-          showToast('Respons server tidak valid saat login. Periksa fungsi loginUser di Supabase.', 'error');
+          status('Respons server tidak valid saat login. Periksa fungsi loginUser di Supabase.');
           console.error('[CBT] Respons loginUser tidak valid:', res);
           return;
         }
         if (!res.success) {
-          showToast(res.message || 'Username atau password salah.', 'error');
+          status(res.message || 'Username atau password salah.');
           return;
         }
 
         const session = res.session || res.user || null;
         const token = (session && session.token) || res.token || '';
         if (!session || !token) {
-          showToast('Login berhasil tetapi server tidak mengirim sesi/token. Periksa fungsi loginUser.', 'error');
+          status('Login berhasil tetapi server tidak mengirim sesi/token. Periksa fungsi loginUser.');
           console.error('[CBT] Respons loginUser tanpa session/token:', res);
           return;
         }
@@ -3137,6 +3140,7 @@
       } catch (err) {
         // callBackend sudah menampilkan toast; catat detail di console agar mudah dilacak
         console.error('[CBT] Login gagal:', err);
+        status('Login gagal: ' + ((err && err.message) || err));
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -3171,6 +3175,7 @@
     }
 
     function routeByRole() {
+      STATE.session.Role = String(STATE.session.Role || '').trim().toUpperCase();
       document.getElementById('loginView').classList.add('hidden');
       if (STATE.session.Role === 'GURU' || STATE.session.Role === 'ADMIN') {
         document.getElementById('studentDashboardView').classList.add('hidden');

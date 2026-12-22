@@ -4843,7 +4843,7 @@
         QuestionCount: parseInt(document.getElementById('mdlExCount').value, 10) || 20,
         SelectedQuestionIDs: selectedManualQs,
         MaxAttempts: Number(document.getElementById('mdlExAttempts')?.value) || 1,
-        RequireCamera: document.getElementById('mdlExRequireCamera')?.value || 'FALSE'
+        RequireCamera: document.getElementById('mdlExRequireCamera')?.value || 'FALSE',
         Token: (() => {
           const existing = STATE.master.exams.find(x => x.ExamID === examId);
           return existing ? (existing.Token || '******') : '******';

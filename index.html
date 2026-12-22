@@ -4751,8 +4751,8 @@
           <div class="form-group">
             <label>Pantau Live Snapshot Kamera (Opsional)</label>
             <select id="mdlExRequireCamera" class="form-control">
-              <option value="FALSE" ...>Nonaktif (Default — Tanpa Kamera)</option>
-              <option value="TRUE" ...>Aktif (Ambil Foto Kamera Berkala)</option>
+              <option value="FALSE" ${String(ex.RequireCamera || 'FALSE').toUpperCase() !== 'TRUE' ? 'selected' : ''}>Nonaktif (Default — Tanpa Kamera)</option>
+              <option value="TRUE" ${String(ex.RequireCamera).toUpperCase() === 'TRUE' ? 'selected' : ''}>Aktif (Ambil Foto Kamera Berkala)</option>
             </select>
           </div>
         </div>

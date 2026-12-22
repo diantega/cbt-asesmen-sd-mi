@@ -965,6 +965,39 @@
     .snapshot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; margin-top: 12px; }
     .snapshot-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
     .snapshot-card img { width: 100%; height: 150px; object-fit: cover; background: #0f172a; display: block; }
+
+    /* ================= RUANG & PENGAWAS ================= */
+    .room-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .room-card {
+      background: #f8fbff;
+      border: 1.5px solid #dbeafe;
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .room-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .room-card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+    }
+    .room-card-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
   </style>
 </head>
 <body>
@@ -1020,16 +1053,15 @@
         <form id="loginForm" onsubmit="handleLoginSubmit(event)">
           <div class="form-group">
             <label><i class="fa-solid fa-user"></i> Username</label>
-            <input type="text" id="loginUsername" class="form-control" placeholder="Masukkan Username" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+            <input type="text" id="loginUsername" class="form-control" placeholder="Masukkan Username" required autocomplete="username">
           </div>
           <div class="form-group">
             <label><i class="fa-solid fa-lock"></i> Password</label>
-            <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan Password" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+            <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan Password" required autocomplete="current-password">
           </div>
-          <button type="submit" id="loginSubmitBtn" onclick="handleLoginSubmit(event)" class="btn btn-primary btn-block" style="padding:12px; font-size:15px; margin-top:10px;">
+          <button type="submit" class="btn btn-primary btn-block" style="padding:12px; font-size:15px; margin-top:10px;">
             <i class="fa-solid fa-right-to-bracket"></i> Login Aplikasi
           </button>
-          <div id="loginStatus" role="alert" style="margin-top:10px; font-size:13px; text-align:center; color:var(--danger);"></div>
         </form>
 
         <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border); font-size:12px; color:var(--text-muted); line-height:1.65;">
@@ -1074,9 +1106,11 @@
           <i class="fa-solid fa-door-open"></i> Data Kelas
         </button>
         <button class="nav-btn" data-tab="tabStudents" onclick="switchTeacherTab('tabStudents')">
-          <i class="fa-solid fa-user-graduate"></i> Data Siswa & Impor
+          <i class="fa-solid fa-user-graduate"></i> Data Siswa
         </button>
-
+        <button class="nav-btn" data-tab="tabRoomsProctors" onclick="switchTeacherTab('tabRoomsProctors')">
+          <i class="fa-solid fa-building-user"></i> Ruang &amp; Pengawas
+        </button>
         <div class="nav-section-label">Manajemen Soal</div>
         <button class="nav-btn" data-tab="tabBanks" onclick="switchTeacherTab('tabBanks')">
           <i class="fa-solid fa-folder-tree"></i> Bank Soal
@@ -1358,7 +1392,7 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 6: DATA SISWA & IMPOR EXCEL ==================== -->
+        <!-- ==================== TAB 6A: DATA SISWA & IMPOR EXCEL ==================== -->
         <section id="tabStudents" class="teacher-tab hidden">
           <div class="page-header">
             <div class="page-title">
@@ -1400,6 +1434,65 @@
                   </tr>
                 </thead>
                 <tbody id="studentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6B: RUANG & PENGAWAS ==================== -->
+        <section id="tabRoomsProctors" class="teacher-tab hidden">
+          <div class="page-header">
+            <div class="page-title">
+              <h1>Ruang &amp; Pengawas Ujian</h1>
+              <p>Kelola ruang ujian, kapasitas peserta, sesi, dan daftar pengawas / proktor.</p>
+            </div>
+          </div>
+
+          <!-- BAGIAN 1: RUANG & SESI UJIAN -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-door-open" style="color:var(--primary);"></i> Ruang &amp; Sesi Ujian
+              </div>
+              <button type="button" class="btn btn-primary" onclick="openRoomModal()">
+                <i class="fa-solid fa-plus"></i> Tambah Ruang
+              </button>
+            </div>
+            <div id="roomsCardsGrid" class="room-cards-grid">
+              <div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--text-muted);">
+                Memuat data ruang ujian...
+              </div>
+            </div>
+          </div>
+
+          <!-- BAGIAN 2: DAFTAR PENGAWAS / PROKTOR -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-user-tie" style="color:var(--primary);"></i> Daftar Pengawas / Proktor
+              </div>
+              <button type="button" class="btn btn-primary" onclick="openProctorModal()">
+                <i class="fa-solid fa-plus"></i> Tambah Pengawas
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nama Pengawas</th>
+                    <th>NIP</th>
+                    <th>No. HP</th>
+                    <th>Status</th>
+                    <th style="width:120px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="proctorsTableBody">
+                  <tr>
+                    <td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted);">
+                      Belum ada data pengawas.
+                    </td>
+                  </tr>
+                </tbody>
               </table>
             </div>
           </div>
@@ -1482,7 +1575,7 @@
                 <option value="MENJODOHKAN">Menjodohkan</option>
                 <option value="BENAR_SALAH">Benar / Salah</option>
               </select>
-              <input type="text" id="filterQTopic" class="form-control" placeholder="Filter materi/topik..." oninput="debouncedLoadFilteredQuestions()">
+              <input type="text" id="filterQTopic" class="form-control" placeholder="Filter materi/topik..." oninput="loadFilteredQuestions()">
             </div>
 
             <div class="table-responsive">
@@ -1653,9 +1746,9 @@
           </div>
 
           <!-- Kartu Daftar Rilis Token Per Sesi Ujian -->
-          <div id="tokenReleaseCardsContainer" style="width:100%;">
-            <div class="card" style="text-align:center; padding:30px; color:var(--text-muted);">
-              Memuat status rilis token global...
+          <div id="tokenReleaseCardsContainer" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:18px;">
+            <div class="card" style="grid-column:1/-1; text-align:center; padding:30px; color:var(--text-muted);">
+              Memuat daftar token sesi ujian...
             </div>
           </div>
         </section>
@@ -1866,45 +1959,15 @@
 
         <!-- ==================== TAB 14: MONITORING, KECURANGAN & RESET LOGIN ==================== -->
         <section id="tabMonitoring" class="teacher-tab hidden">
-          <div class="page-header" style="flex-direction:column; align-items:flex-start; gap:14px;">
+          <div class="page-header">
             <div class="page-title">
-              <h1>Monitoring Ujian, Reset Login</h1>
-              <p>Kelola mode keamanan browser/Exambro, pantau pelanggaran, dan reset login peserta.</p>
+              <h1>Monitoring Ujian, Deteksi Kecurangan & Reset Login</h1>
+              <p>Pantau peserta yang berpindah tab/keluar browser secara real-time dan lakukan reset login jika peserta terkunci.</p>
             </div>
-            <div style="display:flex; flex-wrap:wrap; gap:10px;">
-              <button type="button" class="btn btn-primary" onclick="loadMonitoringData()">
-                <i class="fa-solid fa-arrows-rotate"></i> Muat Ulang Monitoring
-              </button>
-              <button type="button" class="btn btn-warning" onclick="handleMassResetLogin()">
-                <i class="fa-solid fa-unlock-keyhole"></i> Reset Login Massal
-              </button>
-              <button type="button" class="btn btn-danger" onclick="handleMassForceCloseExam()">
-                <i class="fa-solid fa-hand"></i> Hentikan Paksa Massal
-              </button>
-              <button type="button" class="btn btn-outline" onclick="handleClearLoginHistory()">
-                <i class="fa-solid fa-eraser"></i> Bersihkan Riwayat Login
-              </button>
-              <button type="button" class="btn btn-outline" style="color:var(--danger); border-color:#fecaca;" onclick="handleDeleteExamHistory()">
-                <i class="fa-solid fa-trash-can"></i> Hapus Histori Ujian
-              </button>
-            </div>
-          </div>
-
-          <!-- KARTU KEAMANAN BROWSER CBT (MODE EXAMBRO) -->
-          <div class="card" style="text-align:center; padding:24px 20px;">
-            <div style="display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-              <i class="fa-solid fa-shield-halved" style="font-size:18px; color:var(--text-main);"></i>
-              <strong style="font-size:15.5px; color:var(--text-main);">Keamanan Browser CBT (Mode Exambro)</strong>
-              <span id="exambroStatusBadge" class="badge badge-green">AKTIF (Browser Biasa)</span>
-            </div>
-            <p style="font-size:13px; color:var(--text-muted); max-width:720px; margin:0 auto 16px;">
-              Nonaktifkan keamanan browser jika siswa mengerjakan menggunakan aplikasi <strong>Exambro</strong> agar tidak terjadi bentrok deteksi fullscreen/fokus.
-            </p>
-            <button type="button" id="btnToggleExambroMode" class="btn btn-warning" onclick="handleToggleExambroMode()">
-              <i class="fa-solid fa-mobile-screen-button"></i> Nonaktifkan Keamanan (Pakai Exambro)
+            <button class="btn btn-primary" onclick="loadMonitoringData()">
+              <i class="fa-solid fa-arrows-rotate"></i> Muat Ulang Monitoring
             </button>
           </div>
-
           <div class="card">
             <div class="toolbar-filter">
               <select id="monitoringExamSelect" class="form-control" style="min-width:300px;" onchange="loadMonitoringData()">
@@ -1912,22 +1975,22 @@
               </select>
             </div>
             <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-              <button type="button" id="btnMonTabTable" class="btn btn-primary btn-sm" onclick="switchMonitoringSubView('TABLE')">
-                <i class="fa-solid fa-table"></i> Tabel Monitoring
-              </button>
-              <button type="button" id="btnMonTabCam" class="btn btn-outline btn-sm" onclick="switchMonitoringSubView('CAMERA')">
-                <i class="fa-solid fa-video"></i> Live Snapshot Kamera
-              </button>
-            </div>
-            <div id="monitoringCameraGridWrap" class="hidden">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                <div style="font-size:12.5px; color:var(--text-muted);">Menampilkan tangkapan kamera terbaru dari siswa pada ujian yang mengaktifkan fitur <strong>Live Snapshot Kamera</strong>.</div>
-                <button type="button" class="btn btn-primary btn-sm" onclick="loadMonitoringData()">
-                  <i class="fa-solid fa-arrows-rotate"></i> Segarkan Snapshot
+                <button type="button" id="btnMonTabTable" class="btn btn-primary btn-sm" onclick="switchMonitoringSubView('TABLE')">
+                  <i class="fa-solid fa-table"></i> Tabel Monitoring
+                </button>
+                <button type="button" id="btnMonTabCam" class="btn btn-outline btn-sm" onclick="switchMonitoringSubView('CAMERA')">
+                  <i class="fa-solid fa-video"></i> Live Snapshot Kamera
                 </button>
               </div>
-              <div id="monitoringCameraGrid" class="snapshot-grid"></div>
-            </div>
+              <div id="monitoringCameraGridWrap" class="hidden">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                  <div style="font-size:12.5px; color:var(--text-muted);">Menampilkan tangkapan kamera terbaru dari siswa pada ujian yang mengaktifkan fitur <strong>Live Snapshot Kamera</strong>.</div>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="loadMonitoringData()">
+                    <i class="fa-solid fa-arrows-rotate"></i> Segarkan Snapshot
+                  </button>
+                </div>
+                <div id="monitoringCameraGrid" class="snapshot-grid"></div>
+              </div>
             <div id="monitoringTableWrap" class="table-responsive">
               <table class="data-table">
                 <thead>
@@ -2697,29 +2760,10 @@
         });
 
         if (error) {
-          console.error('[CBT] RPC cbt_api error:', funcName, error);
-          let detail = error.message || 'Gagal terhubung ke server Supabase.';
-          if (error.code === 'PGRST202' || /could not find the function/i.test(detail)) {
-            detail = 'Fungsi cbt_api belum ada / signature-nya tidak cocok (p_action text, p_args jsonb) di Supabase. Jalankan ulang script SQL backend. Detail: ' + detail;
-          } else if (error.code === '42501' || /permission denied/i.test(detail)) {
-            detail = 'Akses ditolak ke fungsi cbt_api. Jalankan: GRANT EXECUTE ON FUNCTION cbt_api(text, jsonb) TO anon, authenticated; Detail: ' + detail;
-          } else if (/invalid api key|jwt/i.test(detail)) {
-            detail = 'API Key Supabase tidak valid. Periksa SUPABASE_CONFIG.anonKey. Detail: ' + detail;
-          }
-          throw new Error(detail);
+          throw new Error(error.message || 'Gagal terhubung ke server Supabase.');
         }
 
-        // Normalisasi: RPC kadang mengembalikan string JSON atau array berisi 1 objek
-        let out = data;
-        if (typeof out === 'string') {
-          try { out = JSON.parse(out); } catch (e) {}
-        }
-        if (Array.isArray(out) && out.length === 1 && out[0] && typeof out[0] === 'object' && !Array.isArray(out[0])
-            && (('cbt_api' in out[0]) || ('success' in out[0]))) {
-          out = ('cbt_api' in out[0]) ? out[0].cbt_api : out[0];
-          if (typeof out === 'string') { try { out = JSON.parse(out); } catch (e) {} }
-        }
-        return out;
+        return data;
       } catch (err) {
         const msg = (err && err.message) ? err.message : String(err);
         showToast(msg, 'error');
@@ -3063,93 +3107,51 @@
       const logo = s.SCHOOL_LOGO || 'https://lh3.googleusercontent.com/d/1id7yAuIhG830GCP0PPx-MWAZzSm8O8dI';
       const tp = 'TA ' + (s.ACADEMIC_YEAR || '2026/2027') + ' - ' + (s.SEMESTER || 'Ganjil');
 
-      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      const setSrc = (id, v) => { const el = document.getElementById(id); if (el) el.src = v; };
-      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      document.getElementById('loginSchoolLogo').src = logo;
+      document.getElementById('loginSchoolName').textContent = name;
+      document.getElementById('loginSubtitle').textContent = 'Sistem Ujian Berbasis Komputer • ' + tp;
 
-      setSrc('loginSchoolLogo', logo);
-      setText('loginSchoolName', name);
-      setText('loginSubtitle', 'Sistem Ujian Berbasis Komputer • ' + tp);
+      document.getElementById('sidebarLogo').src = logo;
+      document.getElementById('sidebarSchoolName').textContent = name;
+      document.getElementById('sidebarAcademicYear').textContent = tp;
+      document.getElementById('topbarSchoolTitle').textContent = name + ' (' + tp + ')';
 
-      setSrc('sidebarLogo', logo);
-      setText('sidebarSchoolName', name);
-      setText('sidebarAcademicYear', tp);
-      setText('topbarSchoolTitle', name + ' (' + tp + ')');
+      document.getElementById('studentTopLogo').src = logo;
+      document.getElementById('studentTopSchool').textContent = name;
+      document.getElementById('studentTopSub').textContent = tp;
 
-      setSrc('studentTopLogo', logo);
-      setText('studentTopSchool', name);
-      setText('studentTopSub', tp);
-
-      setVal('setSchoolName', s.SCHOOL_NAME || '');
-      setVal('setAcademicYear', s.ACADEMIC_YEAR || '');
-      setVal('setSemester', s.SEMESTER || 'Ganjil');
-      setVal('setPrincipalName', s.PRINCIPAL_NAME || '');
-      setVal('setPrincipalNip', s.PRINCIPAL_NIP || '');
-      setVal('setSchoolLogoUrl', s.SCHOOL_LOGO || '');
-      setVal('setSchoolAddress', s.SCHOOL_ADDRESS || '');
-      setVal('setTimezone', s.TIMEZONE || 'WIB');
+      document.getElementById('setSchoolName').value = s.SCHOOL_NAME || '';
+      document.getElementById('setAcademicYear').value = s.ACADEMIC_YEAR || '';
+      document.getElementById('setSemester').value = s.SEMESTER || 'Ganjil';
+      document.getElementById('setPrincipalName').value = s.PRINCIPAL_NAME || '';
+      document.getElementById('setPrincipalNip').value = s.PRINCIPAL_NIP || '';
+      document.getElementById('setSchoolLogoUrl').value = s.SCHOOL_LOGO || '';
+      document.getElementById('setSchoolAddress').value = s.SCHOOL_ADDRESS || '';
+      const tzEl = document.getElementById('setTimezone');
+      if (tzEl) tzEl.value = s.TIMEZONE || 'WIB';
     }
 
     /* ================= LOGIN & LOGOUT ================= */
     async function handleLoginSubmit(e) {
       e.preventDefault();
-      const btn = document.getElementById('loginSubmitBtn');
-      if (btn && btn.disabled) return;
-      const status = (msg) => { document.getElementById('loginStatus').textContent = msg; };
-      status('');
-
       const username = document.getElementById('loginUsername').value.trim();
-      // Password TIDAK di-trim agar identik dengan yang tersimpan; hanya buang spasi/baris baru di ujung akibat copy-paste
-      const password = document.getElementById('loginPassword').value.replace(/[\r\n]+/g, '').trim();
-
-      if (!username || !password) {
-        status('Username dan password wajib diisi.');
+      const password = document.getElementById('loginPassword').value.trim();
+      const res = await callBackend('loginUser', [{ username, password }], 'Memverifikasi akun...');
+      if (!res.success) {
+        showToast(res.message, 'error');
         return;
       }
-
-      if (btn) btn.disabled = true;
-      try {
-        let res = await callBackend('loginUser', [{ username, password }], 'Memverifikasi akun...');
-
-        if (!res || typeof res !== 'object') {
-          status('Respons server tidak valid saat login. Periksa fungsi loginUser di Supabase.');
-          console.error('[CBT] Respons loginUser tidak valid:', res);
-          return;
-        }
-        if (!res.success) {
-          status(res.message || 'Username atau password salah.');
-          return;
-        }
-
-        const session = res.session || res.user || null;
-        const token = (session && session.token) || res.token || '';
-        if (!session || !token) {
-          status('Login berhasil tetapi server tidak mengirim sesi/token. Periksa fungsi loginUser.');
-          console.error('[CBT] Respons loginUser tanpa session/token:', res);
-          return;
-        }
-        session.token = token;
-
-        STATE.token = token;
-        STATE.session = session;
-        STATE.settings = res.settings || STATE.settings || {};
-        try { localStorage.setItem('CBT_PRO_SESSION_TOKEN', STATE.token); } catch (err) {}
-        try { applySchoolBranding(); } catch (err) { console.error('[CBT] applySchoolBranding:', err); }
-        showToast('Selamat datang, ' + (STATE.session.FullName || username) + '!', 'success');
-        routeByRole();
-      } catch (err) {
-        // callBackend sudah menampilkan toast; catat detail di console agar mudah dilacak
-        console.error('[CBT] Login gagal:', err);
-        status('Login gagal: ' + ((err && err.message) || err));
-      } finally {
-        if (btn) btn.disabled = false;
-      }
+      STATE.token = res.session.token;
+      STATE.session = res.session;
+      STATE.settings = res.settings || {};
+      localStorage.setItem('CBT_PRO_SESSION_TOKEN', STATE.token);
+      applySchoolBranding();
+      showToast('Selamat datang, ' + STATE.session.FullName + '!', 'success');
+      routeByRole();
     }
 
     async function handleLogout() {
       _cheatListenerActive = false;
-      clearInterval(_tokenCountdownTimer);
-      _tokenCountdownTimer = null;
       if (STATE.examRunner.timerInterval) {
         clearInterval(STATE.examRunner.timerInterval);
       }
@@ -3175,7 +3177,6 @@
     }
 
     function routeByRole() {
-      STATE.session.Role = String(STATE.session.Role || '').trim().toUpperCase();
       document.getElementById('loginView').classList.add('hidden');
       if (STATE.session.Role === 'GURU' || STATE.session.Role === 'ADMIN') {
         document.getElementById('studentDashboardView').classList.add('hidden');
@@ -3204,10 +3205,6 @@
         showToast('Akses ditolak: Menu ini hanya tersedia untuk Administrator.', 'warning');
         return;
       }
-      if (STATE.session && STATE.session.Role !== 'ADMIN' && tabId === 'tabBackupRestore') {
-        showToast('Akses ditolak: Menu Backup & Restore hanya tersedia untuk Administrator.', 'warning');
-        return;
-      }
 
       document.querySelectorAll('.teacher-tab').forEach(sec => sec.classList.add('hidden'));
       const target = document.getElementById(tabId);
@@ -3229,9 +3226,8 @@
         loadTokenReleaseDashboard();
       } else if (tabId === 'tabPrintAdmin') {
         renderBeritaAcaraTable();
-      } else if (tabId === 'tabBackupRestore') {
-        initBackupRestorePanel();
-      }
+      } else if (tabId === 'tabRoomsProctors') {
+        loadRoomsAndProctors();
     }
 
     function toggleMobileSidebar() {
@@ -3896,16 +3892,6 @@
     }
 
     /* ================= CRUD 6: EDITOR & PENGELOLAAN 4 JENIS SOAL ================= */
-    function debounce(fn, delay = 400) {
-      let timer = null;
-      return function (...args) {
-        clearTimeout(timer);
-        timer = setTimeout(() => fn.apply(this, args), delay);
-      };
-    }
-
-    const debouncedLoadFilteredQuestions = debounce(() => loadFilteredQuestions(), 500);
-
     async function loadFilteredQuestions() {
       const filters = {
         BankID: document.getElementById('filterQBank').value,
@@ -3930,7 +3916,7 @@
       tbody.innerHTML = STATE.questionsList.map((q, idx) => {
         const keyDisplay = typeof q.AnswerKey === 'object' ? JSON.stringify(q.AnswerKey) : String(q.AnswerKey);
         const imgThumb = q.QuestionImageURL
-          ? `<img loading="lazy" src="${escapeHtml(q.QuestionImageURL)}" alt="Gambar Soal" style="max-height:70px; border-radius:6px; margin-top:6px; display:block; border:1px solid var(--border);">`
+          ? `<img src="${escapeHtml(q.QuestionImageURL)}" alt="Gambar Soal" style="max-height:70px; border-radius:6px; margin-top:6px; display:block; border:1px solid var(--border);">`
           : '';
         return `
           <tr>
@@ -4389,12 +4375,12 @@
 
       tbody.innerHTML = list.map((q, idx) => {
         const qImgHtml = q.QuestionImageURL
-          ? `<img loading="lazy" src="${escapeHtml(q.QuestionImageURL)}" style="max-height:85px; border-radius:6px; margin-top:6px; border:1px solid var(--border); display:block;">`
+          ? `<img src="${escapeHtml(q.QuestionImageURL)}" style="max-height:85px; border-radius:6px; margin-top:6px; border:1px solid var(--border); display:block;">`
           : '';
 
         const optsHtml = (q.Options || []).map(o => {
           const oImg = o.OptionImageURL
-            ? `<br><img loading="lazy" src="${escapeHtml(o.OptionImageURL)}" style="max-height:55px; border-radius:4px; margin-top:4px;">`
+            ? `<br><img src="${escapeHtml(o.OptionImageURL)}" style="max-height:55px; border-radius:4px; margin-top:4px;">`
             : '';
           if (q.QuestionType === 'MENJODOHKAN') {
             return `<div style="margin-bottom:4px;"><b>${escapeHtml(o.OptionLabel)}.</b> ${escapeHtml(o.OptionText)} &rarr; <span class="badge badge-blue">${escapeHtml(o.PairText)}</span>${oImg}</div>`;
@@ -4676,7 +4662,6 @@
         Token: '******',
         ShowScore: 'TRUE',
         ShowDiscussion: 'FALSE',
-        RequireCamera: 'FALSE',
         KKM: 75,
         Status: 'Aktif'
       };
@@ -4765,8 +4750,8 @@
           <div class="form-group">
             <label>Pantau Live Snapshot Kamera (Opsional)</label>
             <select id="mdlExRequireCamera" class="form-control">
-              <option value="FALSE" ${String(ex.RequireCamera || 'FALSE').toUpperCase() !== 'TRUE' ? 'selected' : ''}>Nonaktif (Default — Tanpa Kamera)</option>
-              <option value="TRUE" ${String(ex.RequireCamera || 'FALSE').toUpperCase() === 'TRUE' ? 'selected' : ''}>Aktif (Ambil Foto Kamera Berkala)</option>
+              <option value="FALSE" ...>Nonaktif (Default — Tanpa Kamera)</option>
+              <option value="TRUE" ...>Aktif (Ambil Foto Kamera Berkala)</option>
             </select>
           </div>
         </div>
@@ -4856,7 +4841,8 @@
         SelectionMethod: document.getElementById('mdlExMethod').value,
         QuestionCount: parseInt(document.getElementById('mdlExCount').value, 10) || 20,
         SelectedQuestionIDs: selectedManualQs,
-        RequireCamera: document.getElementById('mdlExRequireCamera')?.value || 'FALSE',
+        MaxAttempts: Number(document.getElementById('mdlExAttempts')?.value) || 1,
+        RequireCamera: document.getElementById('mdlExRequireCamera')?.value || 'FALSE'
         Token: (() => {
           const existing = STATE.master.exams.find(x => x.ExamID === examId);
           return existing ? (existing.Token || '******') : '******';
@@ -5350,19 +5336,16 @@
       document.getElementById('runnerStudentIdentity').textContent = `Peserta: ${res.student.FullName} (${res.student.NIS} - ${res.student.ClassName})`;
 
       _cheatCount = 0;
-      _cheatListenerActive = !isExambroModeEnabled();
+      _cheatListenerActive = true;
       const cheatBadge = document.getElementById('cheatWarningBadge');
       if (cheatBadge) cheatBadge.classList.add('hidden');
 
       await requestExamFullscreen();
-      if (_cheatListenerActive) {
-        await requestExamFullscreen();
-        if (isSplitScreenDetected()) {
-          showAntiCheatLockScreen(
-            'SPLIT SCREEN TERDETEKSI!',
-            'Nonaktifkan fitur Split Screen di perangkat Anda terlebih dahulu sebelum mengerjakan soal.'
-          );
-        }
+      if (isSplitScreenDetected()) {
+        showAntiCheatLockScreen(
+          'SPLIT SCREEN TERDETEKSI!',
+          'Nonaktifkan fitur Split Screen di perangkat Anda terlebih dahulu sebelum mengerjakan soal.'
+        );
       }
       
       startExamCountdownTimer();
@@ -5916,77 +5899,38 @@
       const res = await callBackend('getExamMonitoringData', [STATE.token, examId], 'Memuat data monitoring & kecurangan...');
       if (!res || !res.success) return;
 
-      const list = res.monitoring || [];
-      window._monitoringCache = list;
-
       const tbody = document.getElementById('monitoringTableBody');
-      if (list.length === 0) {
+      if (!res.monitoring || res.monitoring.length === 0) {
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">Belum ada peserta aktif pada ujian yang dipilih.</td></tr>';
-      } else {
-        tbody.innerHTML = list.map((m, idx) => `
-          <tr>
-            <td>
-              <strong>${escapeHtml(m.StudentName)}</strong>
-              <div style="font-size:11.5px; color:var(--text-muted);">NIS: ${escapeHtml(m.NIS)}</div>
-            </td>
-            <td><span class="badge badge-blue">${escapeHtml(m.ClassName)}</span></td>
-            <td style="font-size:12.5px;">${escapeHtml(m.ExamTitle)}</td>
-            <td><span class="badge ${m.Status === 'SUBMITTED' ? 'badge-green' : 'badge-yellow'}">${escapeHtml(m.Status)}</span></td>
-            <td>${m.IsLoggedIn ? '<span class="badge badge-green">Aktif / Terkunci</span>' : '<span class="badge badge-gray">Offline</span>'}</td>
-            <td>
-              ${m.CheatCount > 0
-                ? `<span class="badge badge-red" style="cursor:pointer;" onclick="openCheatLogDetailModal(${idx})" title="Klik untuk melihat riwayat waktu">
-                     <i class="fa-solid fa-triangle-exclamation"></i> ${m.CheatCount}x Pelanggaran
-                   </span>
-                   <div style="font-size:11px; color:var(--danger); margin-top:3px;">Terakhir: ${escapeHtml(m.LastCheatTime)}</div>`
-                : '<span class="badge badge-green">Aman (0)</span>'}
-            </td>
-            <td>
-              <button class="btn btn-warning btn-sm" onclick="handleResetStudentLogin('${m.StudentID}', '${escapeHtml(m.StudentName)}')">
-                <i class="fa-solid fa-unlock-keyhole"></i> Reset Login
-              </button>
-            </td>
-          </tr>
-        `).join('');
-      }
-
-      renderMonitoringCameraGrid(list);
-    }
-
-    function renderMonitoringCameraGrid(monitoringList) {
-      const grid = document.getElementById('monitoringCameraGrid');
-      if (!grid) return;
-
-      const list = Array.isArray(monitoringList) ? monitoringList : (window._monitoringCache || []);
-      const withSnapshots = list.filter(m => m.LastSnapshotURL || m.SnapshotURL || m.CameraSnapshotURL);
-
-      if (withSnapshots.length === 0) {
-        grid.innerHTML = `
-          <div style="grid-column:1/-1; text-align:center; padding:28px; background:#f8fafc; border:1px dashed var(--border); border-radius:12px; color:var(--text-muted);">
-            <i class="fa-solid fa-video-slash" style="font-size:24px; margin-bottom:8px; display:block;"></i>
-            Belum ada tangkapan kamera (snapshot) yang diterima. Pastikan ujian mengaktifkan <strong>Live Snapshot Kamera</strong> dan siswa mengizinkan akses kamera.
-          </div>
-        `;
         return;
       }
 
-      grid.innerHTML = withSnapshots.map(m => {
-        const imgUrl = m.LastSnapshotURL || m.SnapshotURL || m.CameraSnapshotURL;
-        const timeText = m.LastSnapshotTime || m.SnapshotUpdatedAt || '-';
-        return `
-          <div class="snapshot-card">
-            <img src="${escapeHtml(imgUrl)}" alt="Snapshot ${escapeHtml(m.StudentName)}" loading="lazy" onerror="this.src='https://placehold.co/400x260/0f172a/ffffff?text=Gambar+Tidak+Tersedia';">
-            <div style="padding:10px 12px; font-size:12px;">
-              <div style="font-weight:700; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(m.StudentName)}</div>
-              <div style="color:var(--text-muted); font-size:11px; margin-top:2px;">${escapeHtml(m.ClassName)} • ${escapeHtml(m.ExamTitle)}</div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
-                <span class="badge ${m.Status === 'SUBMITTED' ? 'badge-green' : 'badge-yellow'}">${escapeHtml(m.Status)}</span>
-                <span style="font-size:10.5px; color:var(--text-muted);"><i class="fa-regular fa-clock"></i> ${escapeHtml(timeText)}</span>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+      window._monitoringCache = res.monitoring;
+      tbody.innerHTML = res.monitoring.map((m, idx) => `
+        <tr>
+          <td>
+            <strong>${escapeHtml(m.StudentName)}</strong>
+            <div style="font-size:11.5px; color:var(--text-muted);">NIS: ${escapeHtml(m.NIS)}</div>
+          </td>
+          <td><span class="badge badge-blue">${escapeHtml(m.ClassName)}</span></td>
+          <td style="font-size:12.5px;">${escapeHtml(m.ExamTitle)}</td>
+          <td><span class="badge ${m.Status === 'SUBMITTED' ? 'badge-green' : 'badge-yellow'}">${escapeHtml(m.Status)}</span></td>
+          <td>${m.IsLoggedIn ? '<span class="badge badge-green">Aktif / Terkunci</span>' : '<span class="badge badge-gray">Offline</span>'}</td>
+          <td>
+            ${m.CheatCount > 0
+              ? `<span class="badge badge-red" style="cursor:pointer;" onclick="openCheatLogDetailModal(${idx})" title="Klik untuk melihat riwayat waktu">
+                   <i class="fa-solid fa-triangle-exclamation"></i> ${m.CheatCount}x Pelanggaran
+                 </span>
+                 <div style="font-size:11px; color:var(--danger); margin-top:3px;">Terakhir: ${escapeHtml(m.LastCheatTime)}</div>`
+              : '<span class="badge badge-green">Aman (0)</span>'}
+          </td>
+          <td>
+            <button class="btn btn-warning btn-sm" onclick="handleResetStudentLogin('${m.StudentID}', '${escapeHtml(m.StudentName)}')">
+              <i class="fa-solid fa-unlock-keyhole"></i> Reset Login
+            </button>
+          </td>
+        </tr>
+      `).join('');
     }
 
     function switchMonitoringSubView(view) {
@@ -6002,7 +5946,6 @@
         camWrap.classList.remove('hidden');
         if (btnTable) btnTable.classList.replace('btn-primary', 'btn-outline');
         if (btnCam) btnCam.classList.replace('btn-outline', 'btn-primary');
-        renderMonitoringCameraGrid(window._monitoringCache || []);
       } else {
         camWrap.classList.add('hidden');
         tableWrap.classList.remove('hidden');
@@ -6010,7 +5953,6 @@
         if (btnCam) btnCam.classList.replace('btn-primary', 'btn-outline');
       }
     }
-    
     function openCheatLogDetailModal(idx) {
       const m = (window._monitoringCache || [])[idx];
       if (!m) return;
@@ -6043,174 +5985,6 @@
         }
       } else {
         showToast(res.message, 'error');
-      }
-    }
-
-    /* --- KONTROL MODE EXAMBRO & AKSI MASSAL MONITORING --- */
-    function isExambroModeEnabled() {
-      const val = STATE.settings && STATE.settings.EXAMBRO_MODE;
-      return String(val).toUpperCase() === 'TRUE' || localStorage.getItem('CBT_PRO_EXAMBRO_MODE') === 'TRUE';
-    }
-
-    function updateExambroModeUI() {
-      const badge = document.getElementById('exambroStatusBadge');
-      const btn = document.getElementById('btnToggleExambroMode');
-      if (!badge || !btn) return;
-
-      const isExambro = isExambroModeEnabled();
-      if (isExambro) {
-        badge.className = 'badge badge-yellow';
-        badge.textContent = 'NONAKTIF (Mode Exambro)';
-        btn.className = 'btn btn-success';
-        btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Aktifkan Keamanan (Browser Biasa)';
-      } else {
-        badge.className = 'badge badge-green';
-        badge.textContent = 'AKTIF (Browser Biasa)';
-        btn.className = 'btn btn-warning';
-        btn.innerHTML = '<i class="fa-solid fa-mobile-screen-button"></i> Nonaktifkan Keamanan (Pakai Exambro)';
-      }
-    }
-
-    async function handleToggleExambroMode() {
-      const currentlyExambro = isExambroModeEnabled();
-      const nextExambro = !currentlyExambro;
-
-      const ok = await showConfirmDialog({
-        title: nextExambro ? 'Nonaktifkan Keamanan Browser?' : 'Aktifkan Kembali Keamanan Browser?',
-        message: nextExambro
-          ? 'Mode <strong>Exambro</strong> akan diaktifkan. Deteksi fullscreen, pindah tab, dan blur layar akan dinonaktifkan agar tidak bentrok dengan aplikasi Exambro.'
-          : 'Keamanan browser biasa akan diaktifkan kembali (wajib fullscreen dan deteksi pindah tab aktif).',
-        confirmText: nextExambro ? 'Ya, Pakai Exambro' : 'Ya, Aktifkan Keamanan',
-        type: 'warning',
-        icon: nextExambro ? 'fa-mobile-screen-button' : 'fa-shield-halved'
-      });
-      if (!ok) return;
-
-      localStorage.setItem('CBT_PRO_EXAMBRO_MODE', nextExambro ? 'TRUE' : 'FALSE');
-      if (!STATE.settings) STATE.settings = {};
-      STATE.settings.EXAMBRO_MODE = nextExambro ? 'TRUE' : 'FALSE';
-      updateExambroModeUI();
-
-      try {
-        await callBackend('saveSchoolSettings', [STATE.token, { EXAMBRO_MODE: nextExambro ? 'TRUE' : 'FALSE' }], 'Menyimpan pengaturan mode keamanan...');
-      } catch (e) {}
-
-      showToast(
-        nextExambro
-          ? 'Mode Exambro AKTIF. Keamanan browser biasa dinonaktifkan.'
-          : 'Keamanan browser biasa kembali AKTIF.',
-        nextExambro ? 'warning' : 'success'
-      );
-    }
-
-    async function handleMassResetLogin() {
-      const examId = document.getElementById('monitoringExamSelect').value;
-      const list = (window._monitoringCache || []).filter(m => m.IsLoggedIn);
-      if (list.length === 0) {
-        showToast('Tidak ada siswa dengan status login aktif untuk di-reset.', 'info');
-        return;
-      }
-
-      const ok = await showConfirmDialog({
-        title: 'Reset Login Massal?',
-        message: `Sesi login untuk <strong>${list.length} siswa</strong> yang sedang aktif/terkunci akan di-reset secara bersamaan agar bisa login kembali.`,
-        confirmText: 'Ya, Reset Semua',
-        type: 'warning',
-        icon: 'fa-unlock-keyhole'
-      });
-      if (!ok) return;
-
-      showLoading('Mereset login massal...');
-      try {
-        for (const m of list) {
-          await callBackend('resetStudentLogin', [STATE.token, m.StudentID], null);
-        }
-        showToast(`Berhasil mereset login ${list.length} siswa.`, 'success');
-        await refreshTeacherData();
-        await loadMonitoringData();
-      } catch (e) {
-        showToast('Sebagian login gagal di-reset: ' + (e.message || e), 'error');
-      } finally {
-        hideLoading();
-      }
-    }
-
-    async function handleMassForceCloseExam() {
-      const examId = document.getElementById('monitoringExamSelect').value;
-      const activeList = (window._monitoringCache || []).filter(m => m.Status !== 'SUBMITTED');
-      if (activeList.length === 0) {
-        showToast('Tidak ada sesi ujian aktif yang perlu dihentikan paksa.', 'info');
-        return;
-      }
-
-      const ok = await showConfirmDialog({
-        title: 'Hentikan Paksa Massal?',
-        message: `<strong>${activeList.length} sesi ujian</strong> yang sedang berlangsung akan dihentikan paksa dan dikumpulkan otomatis.`,
-        confirmText: 'Ya, Hentikan Paksa',
-        type: 'danger',
-        icon: 'fa-hand'
-      });
-      if (!ok) return;
-
-      showLoading('Menghentikan paksa ujian massal...');
-      try {
-        for (const m of activeList) {
-          if (m.ParticipantID) {
-            await callBackend('submitStudentExam', [STATE.token, m.ParticipantID, true], null);
-          }
-        }
-        showToast(`${activeList.length} sesi ujian berhasil dihentikan paksa.`, 'success');
-        await loadMonitoringData();
-      } catch (e) {
-        showToast('Gagal menghentikan paksa: ' + (e.message || e), 'error');
-      } finally {
-        hideLoading();
-      }
-    }
-
-    async function handleClearLoginHistory() {
-      const ok = await showConfirmDialog({
-        title: 'Bersihkan Riwayat Login?',
-        message: 'Seluruh status login siswa yang masih tersisa (offline/terkunci) akan dibersihkan.',
-        confirmText: 'Ya, Bersihkan',
-        type: 'warning',
-        icon: 'fa-eraser'
-      });
-      if (!ok) return;
-
-      try {
-        const res = await callBackend('clearLoginHistory', [STATE.token], 'Membersihkan riwayat login...');
-        if (res && res.success) {
-          showToast(res.message || 'Riwayat login berhasil dibersihkan.', 'success');
-          refreshTeacherData();
-          loadMonitoringData();
-        }
-      } catch (e) {
-        showToast('Pastikan aksi clearLoginHistory sudah tersedia di RPC Supabase.', 'warning');
-      }
-    }
-
-    async function handleDeleteExamHistory() {
-      const examId = document.getElementById('monitoringExamSelect').value;
-      const targetText = examId ? 'ujian yang dipilih' : 'SEMUA ujian';
-      const ok = await showConfirmDialog({
-        title: 'Hapus Histori Ujian?',
-        message: `Tindakan ini akan menghapus data riwayat pengerjaan & pelanggaran pada <strong>${targetText}</strong>. Pastikan Anda sudah melakukan backup.`,
-        confirmText: 'Ya, Hapus Histori',
-        type: 'danger',
-        icon: 'fa-trash-can'
-      });
-      if (!ok) return;
-
-      try {
-        const res = await callBackend('deleteExamHistory', [STATE.token, examId], 'Menghapus histori ujian...');
-        if (res && res.success) {
-          showToast(res.message || 'Histori ujian berhasil dihapus.', 'success');
-          refreshTeacherData();
-          loadMonitoringData();
-        }
-      } catch (e) {
-        showToast('Pastikan aksi deleteExamHistory sudah tersedia di RPC Supabase.', 'warning');
       }
     }
 
@@ -7015,12 +6789,6 @@
     /* ================= MODUL RILIS TOKEN (TOGGLE SWITCH + AUTO-REFRESH 15 MENIT) ================= */
     let _tokenListCache = [];
     let _tokenCountdownTimer = null;
-    let _globalTokenState = {
-      isOn: false,
-      tokenCode: '******',
-      remainingSeconds: 900, // 15 menit = 900 detik
-      autoRefresh: true
-    };
 
     function generateSixCharAlphanumericToken() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -7044,35 +6812,20 @@
     }
 
     async function loadTokenReleaseDashboard(silent = false) {
-      const res = await callBackend('getTokenReleaseDashboard', [STATE.token], silent ? null : 'Memuat kontrol rilis token global...');
+      const res = await callBackend('getTokenReleaseDashboard', [STATE.token], silent ? null : 'Memuat kontrol rilis token...');
       if (!res || !res.success) return;
 
       _tokenListCache = (res.tokens || []).map(item => {
         const active = isTokenToggleActive(item);
         const syncedToken = active ? normalizeSixCharToken(item.Token) : '******';
         syncTokenToMasterExams(item.ExamID, syncedToken, item.Status);
+
         return {
           ...item,
           _isToggleOn: active,
           _activeTokenCode: active ? syncedToken : ''
         };
       });
-
-      // Sinkronkan status Global dari salah satu ujian yang aktif (jika ada)
-      const activeItem = _tokenListCache.find(x => x._isToggleOn);
-      if (activeItem) {
-        _globalTokenState.isOn = true;
-        _globalTokenState.tokenCode = normalizeSixCharToken(activeItem._activeTokenCode || activeItem.Token);
-        _globalTokenState.remainingSeconds = typeof activeItem.RemainingRefreshSeconds === 'number'
-          ? activeItem.RemainingRefreshSeconds
-          : 900;
-        _globalTokenState.autoRefresh = activeItem.AutoRefreshToken !== false;
-      } else {
-        _globalTokenState.isOn = false;
-        _globalTokenState.tokenCode = '******';
-        _globalTokenState.remainingSeconds = 900;
-      }
-
       window._tokenTzCode = res.timezone || 'WIB';
       renderTokenReleaseCards();
       startTokenAutoRefreshCountdown();
@@ -7102,20 +6855,26 @@
         const tabEl = document.getElementById('tabTokenRelease');
         if (!tabEl || tabEl.classList.contains('hidden')) return;
 
-        if (_globalTokenState.isOn && _globalTokenState.autoRefresh) {
-          if (_globalTokenState.remainingSeconds > 0) {
-            _globalTokenState.remainingSeconds--;
-            const timerSpan = document.getElementById('globalTokenTimerText');
-            if (timerSpan) {
-              const m = String(Math.floor(_globalTokenState.remainingSeconds / 60)).padStart(2, '0');
-              const s = String(_globalTokenState.remainingSeconds % 60).padStart(2, '0');
-              timerSpan.textContent = `${m}:${s}`;
+        let needServerSync = false;
+        _tokenListCache.forEach(item => {
+          if (item._isToggleOn && item.AutoRefreshToken && item.TokenState === 'ACTIVE') {
+            if (item.RemainingRefreshSeconds > 0) {
+              item.RemainingRefreshSeconds--;
+              const timerSpan = document.getElementById('tokTimer_' + item.ExamID);
+              if (timerSpan) {
+                const m = String(Math.floor(item.RemainingRefreshSeconds / 60)).padStart(2, '0');
+                const s = String(item.RemainingRefreshSeconds % 60).padStart(2, '0');
+                timerSpan.textContent = `${m}:${s}`;
+              }
+            } else {
+              needServerSync = true;
             }
-          } else {
-            // Auto-refresh token global saat hitung mundur habis
-            clearInterval(_tokenCountdownTimer);
-            handleGlobalRefreshToken();
           }
+        });
+
+        if (needServerSync) {
+          clearInterval(_tokenCountdownTimer);
+          loadTokenReleaseDashboard(true);
         }
       }, 1000);
     }
@@ -7124,184 +6883,160 @@
       const container = document.getElementById('tokenReleaseCardsContainer');
       if (!container) return;
 
-      const isOn = _globalTokenState.isOn;
-      const m = String(Math.floor((_globalTokenState.remainingSeconds || 0) / 60)).padStart(2, '0');
-      const s = String((_globalTokenState.remainingSeconds || 0) % 60).padStart(2, '0');
-      const spacedToken = isOn
-        ? _globalTokenState.tokenCode.split('').join(' ')
-        : 'O F F';
-
-      const statusBadgeHtml = isOn
-        ? `<span style="background:#dcfce7; color:#15803d; padding:6px 16px; border-radius:999px; font-size:12px; font-weight:800; letter-spacing:0.5px;">AKTIF</span>`
-        : `<span style="background:#e2e8f0; color:#475569; padding:6px 16px; border-radius:999px; font-size:12px; font-weight:800; letter-spacing:0.5px;">NONAKTIF</span>`;
-
-      const descText = isOn
-        ? `Token aktif untuk <strong>${_tokenListCache.length} jadwal ujian</strong> &bull; Ganti otomatis dalam <strong id="globalTokenTimerText">${m}:${s}</strong>`
-        : `Token tidak aktif (siswa langsung masuk ujian tanpa token)`;
-
-      const toggleBtnHtml = isOn
-        ? `<button type="button" class="btn btn-danger" onclick="handleGlobalToggleToken(false)" style="padding:10px 18px; border-radius:8px;">
-             <i class="fa-solid fa-power-off"></i> Nonaktifkan Token
-           </button>
-           <button type="button" class="btn btn-outline" onclick="handleGlobalRefreshToken()" style="padding:10px 16px; border-radius:8px;">
-             <i class="fa-solid fa-arrows-rotate"></i> Refresh Token
-           </button>
-           <button type="button" class="btn btn-outline" onclick="copyExamTokenToClipboard('${escapeHtml(_globalTokenState.tokenCode)}')" style="padding:10px 16px; border-radius:8px;">
-             <i class="fa-regular fa-copy"></i> Salin
-           </button>`
-        : `<button type="button" class="btn" onclick="handleGlobalToggleToken(true)" style="background:#1d4ed8; color:#fff; padding:10px 20px; border-radius:8px; font-weight:700;">
-             <i class="fa-solid fa-power-off"></i> Aktifkan Token
-           </button>`;
-
-      container.innerHTML = `
-        <div style="background:#f8fbff; border:1.5px solid #dbeafe; border-radius:16px; padding:32px 28px; box-shadow:0 4px 14px rgba(29, 78, 216, 0.06); text-align:center;">
-          <!-- Header: Judul & Badge Status (Rata Tengah) -->
-          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; margin-bottom:22px;">
-            <div style="display:flex; align-items:center; justify-content:center; gap:10px; font-size:18px; font-weight:800; color:#1e3a8a;">
-              <i class="fa-solid fa-key" style="color:#1e3a8a;"></i>
-              <span>Token Ujian (Berubah setiap 15 menit)</span>
-            </div>
-            ${statusBadgeHtml}
-          </div>
-
-          <!-- Tengah: Kotak Kode Token Putus-putus & Keterangan (Rata Tengah) -->
-          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; margin-bottom:24px;">
-            <div style="border:2px dashed #1d4ed8; background:#ffffff; border-radius:14px; padding:14px 36px; min-width:190px; text-align:center;">
-              <span id="globalTokenCodeText" style="font-family:monospace; font-size:32px; font-weight:900; color:${isOn ? '#1d4ed8' : '#1e3a8a'}; letter-spacing:4px;">
-                ${escapeHtml(spacedToken)}
-              </span>
-            </div>
-            <div style="font-size:14.5px; color:#64748b; font-weight:500;">
-              ${descText}
-            </div>
-          </div>
-
-          <!-- Bawah: Tombol Aksi (Rata Tengah) -->
-          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px;">
-            ${toggleBtnHtml}
-          </div>
-        </div>
-      `;
-    }
-
-    function isExamScheduledToday(item) {
-      const now = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-      const examDateStr = String(item.ExamDate || '').trim().substring(0, 10);
-      return examDateStr === todayStr;
-    }
-    
-    async function handleGlobalToggleToken(turnOn) {
       if (_tokenListCache.length === 0) {
-        showToast('Belum ada jadwal ujian untuk diterapkan token.', 'warning');
+        container.innerHTML = '<div class="card" style="grid-column:1/-1; text-align:center; padding:28px;">Belum ada jadwal ujian. Buat jadwal ujian terlebih dahulu di menu Manajemen Ujian.</div>';
         return;
       }
 
-      const scheduledToday = _tokenListCache.filter(item => isExamScheduledToday(item));
+      const clsMap = {};
+      STATE.master.classes.forEach(c => { clsMap[c.ClassID] = c.ClassName; });
 
-      if (turnOn && scheduledToday.length === 0) {
-        showToast('Tidak ada jadwal ujian yang berlangsung hari ini.', 'warning');
-        return;
-      }
+      container.innerHTML = _tokenListCache.map(t => {
+        const clsNames = String(t.ClassIDs || '').split(',').map(id => clsMap[id.trim()] || id).join(', ');
+        const m = String(Math.floor((t.RemainingRefreshSeconds || 0) / 60)).padStart(2, '0');
+        const s = String((t.RemainingRefreshSeconds || 0) % 60).padStart(2, '0');
 
-      const newTokenCode = turnOn ? generateSixCharAlphanumericToken() : '******';
-      let appliedCount = 0;
+        const isOn = Boolean(t._isToggleOn);
+        const displayedToken = isOn ? normalizeSixCharToken(t._activeTokenCode || t.Token) : '******';
 
-      showLoading(turnOn ? 'Mengaktifkan token hanya untuk ujian sesuai jadwal...' : 'Menonaktifkan token...');
-      try {
-        for (const item of _tokenListCache) {
-          const isToday = isExamScheduledToday(item);
-          // Jika turnOn = true, hanya ujian hari ini yang dapat token & status Aktif
-          // Ujian di luar jadwal tetap '******' dan tidak ikut diaktifkan
-          const itemTurnOn = turnOn && isToday;
-          const itemToken = itemTurnOn ? newTokenCode : '******';
-          const itemStatus = itemTurnOn ? 'Aktif' : (item.Status === 'Aktif' ? 'Terjadwal' : item.Status);
+        const statusBadge = isOn
+          ? '<span class="badge badge-green"><i class="fa-solid fa-unlock"></i> TOKEN AKTIF</span>'
+          : '<span class="badge badge-red"><i class="fa-solid fa-lock"></i> TOKEN NONAKTIF</span>';
 
-          if (!isToday && turnOn) {
-            // Lewati ujian yang tidak dijadwalkan hari ini agar tidak berubah
-            continue;
-          }
+        const tokenBoxBg = isOn
+          ? 'linear-gradient(135deg, #15803d, #16a34a)'
+          : 'linear-gradient(135deg, #991b1b, #dc2626)';
 
-          if (itemTurnOn) appliedCount++;
+        return `
+          <div class="card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; border-top:4px solid ${isOn ? 'var(--success)' : 'var(--danger)'};">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                <span class="badge badge-blue">${escapeHtml(t.SessionName)} • Kelas ${escapeHtml(clsNames)}</span>
+                <div class="token-toggle-wrap">
+                  ${statusBadge}
+                  <label class="token-switch" title="${isOn ? 'Klik untuk menonaktifkan token' : 'Klik untuk merilis token'}">
+                    <input type="checkbox" ${isOn ? 'checked' : ''} onchange="handleToggleTokenSwitch('${t.ExamID}', this.checked)">
+                    <span class="token-switch-slider"></span>
+                  </label>
+                  <span class="token-switch-label ${isOn ? 'is-on' : 'is-off'}">${isOn ? 'ON' : 'OFF'}</span>
+                </div>
+              </div>
 
-          item._isToggleOn = itemTurnOn;
-          item._activeTokenCode = itemTurnOn ? itemToken : '';
-          item.Token = itemToken;
-          item.Status = itemStatus;
-          item.TokenState = itemTurnOn ? 'ACTIVE' : 'CLOSED';
+              <h3 style="font-size:16px; font-weight:800; color:var(--text-main); margin-bottom:2px;">${escapeHtml(t.ExamTitle)}</h3>
+              <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">
+                ${escapeHtml(t.SubjectName)} • Tanggal: <strong>${escapeHtml(t.ExamDate)}</strong>
+              </div>
 
-          await callBackend('saveExamTokenScheduleAndControl', [STATE.token, {
-            ExamID: item.ExamID,
-            SessionName: item.SessionName,
-            AutoRefreshToken: true,
-            TokenReleaseStart: item.TokenReleaseStart || item.StartTime,
-            TokenReleaseEnd: item.TokenReleaseEnd || item.EndTime,
-            Status: itemStatus,
-            Token: itemToken,
-            GenerateNewToken: false
-          }], null);
+              <div style="background:${tokenBoxBg}; color:#fff; border-radius:12px; padding:16px; text-align:center; margin-bottom:14px; position:relative;">
+                <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; opacity:0.9; margin-bottom:4px;">
+                  Kode Token Ujian
+                </div>
+                <div id="tokCodeDisplay_${t.ExamID}" style="font-family:monospace; font-size:32px; font-weight:900; letter-spacing:8px; margin:4px 0;">
+                  ${escapeHtml(displayedToken)}
+                </div>
+                <div style="font-size:12px; margin-top:6px; display:flex; justify-content:center; align-items:center; gap:10px;">
+                  <span>
+                    <i class="fa-solid fa-rotate"></i> Auto-Refresh 15m:
+                    <strong>${t.AutoRefreshToken && isOn ? `<span id="tokTimer_${t.ExamID}">${m}:${s}</span>` : 'Nonaktif'}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    style="background:rgba(255,255,255,0.22); color:#fff; padding:3px 9px;"
+                    ${isOn ? `onclick="copyExamTokenToClipboard('${escapeHtml(displayedToken)}')"` : 'disabled style="background:rgba(255,255,255,0.12); color:rgba(255,255,255,0.6); padding:3px 9px;"'}
+                    title="${isOn ? 'Salin Token' : 'Aktifkan toggle token untuk menyalin'}">
+                    <i class="fa-regular fa-copy"></i> Salin
+                  </button>
+                </div>
+              </div>
 
-          syncTokenToMasterExams(item.ExamID, itemToken, itemStatus);
-        }
+              <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:12px; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                  <span style="color:var(--text-muted);">Jadwal Rilis Otomatis:</span>
+                  <strong>${escapeHtml(t.TokenReleaseStart)} – ${escapeHtml(t.TokenReleaseEnd)} ${escapeHtml(window._tokenTzCode || 'WIB')}</strong>
+                </div>
+                <div style="color:${isOn ? 'var(--success)' : 'var(--danger)'}; font-weight:600;">
+                  <i class="fa-solid fa-circle-info"></i> ${isOn ? escapeHtml(t.TokenStateMessage) : 'Token sedang dinonaktifkan (tampilan ******).'}
+                </div>
+              </div>
+            </div>
 
-        _globalTokenState.isOn = turnOn;
-        _globalTokenState.tokenCode = newTokenCode;
-        _globalTokenState.remainingSeconds = 900;
-        renderTokenReleaseCards();
-
-        showToast(
-          turnOn
-            ? `Token "${newTokenCode}" aktif hanya untuk ${appliedCount} ujian yang terjadwal hari ini.`
-            : 'Token dinonaktifkan untuk seluruh ujian.',
-          turnOn ? 'success' : 'warning'
-        );
-      } catch (err) {
-        showToast('Gagal memperbarui token global: ' + (err.message || err), 'error');
-      } finally {
-        hideLoading();
-      }
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="handleManualRefreshToken('${t.ExamID}')">
+                <i class="fa-solid fa-arrows-rotate"></i> Refresh Token
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="openTokenScheduleModal('${t.ExamID}')">
+                <i class="fa-solid fa-sliders"></i> Jadwal & Timer
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
-    async function handleGlobalRefreshToken() {
-      if (_tokenListCache.length === 0) return;
+    async function handleToggleTokenSwitch(examId, turnOn) {
+      const item = _tokenListCache.find(x => x.ExamID === examId);
+      if (!item) return;
 
-      const scheduledToday = _tokenListCache.filter(item => isExamScheduledToday(item));
-      if (scheduledToday.length === 0) {
-        showToast('Tidak ada jadwal ujian yang berlangsung hari ini untuk di-refresh.', 'warning');
-        return;
+      const newTokenCode = turnOn ? normalizeSixCharToken(item._activeTokenCode || item.Token || generateSixCharAlphanumericToken()) : '******';
+      const targetStatus = turnOn ? 'Aktif' : 'Selesai';
+
+      item._isToggleOn = turnOn;
+      item._activeTokenCode = turnOn ? newTokenCode : '';
+      item.Token = newTokenCode;
+      item.Status = targetStatus;
+      item.TokenState = turnOn ? 'ACTIVE' : 'CLOSED';
+
+      if (STATE && STATE.master && Array.isArray(STATE.master.exams)) {
+        const exMaster = STATE.master.exams.find(e => String(e.ExamID) === String(examId));
+        if (exMaster) {
+          exMaster.Token = newTokenCode;
+          exMaster.Status = targetStatus;
+        }
       }
 
-      const freshToken = generateSixCharAlphanumericToken();
-      showLoading('Membuat token baru untuk ujian yang terjadwal hari ini...');
+      renderTokenReleaseCards();
+
       try {
-        for (const item of scheduledToday) {
-          item._isToggleOn = true;
-          item._activeTokenCode = freshToken;
-          item.Token = freshToken;
-          item.Status = 'Aktif';
-          item.TokenState = 'ACTIVE';
+        const res = await callBackend('saveExamTokenScheduleAndControl', [STATE.token, {
+          ExamID: examId,
+          SessionName: item.SessionName,
+          AutoRefreshToken: item.AutoRefreshToken,
+          TokenReleaseStart: item.TokenReleaseStart,
+          TokenReleaseEnd: item.TokenReleaseEnd,
+          Status: targetStatus,
+          Token: newTokenCode,
+          GenerateNewToken: false
+        }], turnOn ? 'Mengaktifkan token...' : 'Menonaktifkan token...');
 
-          await callBackend('refreshExamTokenNow', [STATE.token, item.ExamID, freshToken], null);
-          syncTokenToMasterExams(item.ExamID, freshToken, 'Aktif');
+        if (res && res.success) {
+          if (turnOn && res.token && res.token !== '******') {
+            item._activeTokenCode = normalizeSixCharToken(res.token);
+            item.Token = item._activeTokenCode;
+            item.Status = 'Aktif';
+            item.TokenState = 'ACTIVE';
+            syncTokenToMasterExams(examId, item._activeTokenCode, 'Aktif');
+            renderTokenReleaseCards();
+          } else {
+            syncTokenToMasterExams(examId, '******', 'Selesai');
+          }
+          showToast(
+            turnOn
+              ? `Token "${item._activeTokenCode}" aktif (ON) hingga dinonaktifkan.`
+              : 'Token dinonaktifkan (OFF / ******).',
+            turnOn ? 'success' : 'warning'
+          );
+        } else {
+          showToast((res && res.message) || 'Gagal menyimpan status token.', 'error');
         }
-
-        _globalTokenState.isOn = true;
-        _globalTokenState.tokenCode = freshToken;
-        _globalTokenState.remainingSeconds = 900;
-        renderTokenReleaseCards();
-        startTokenAutoRefreshCountdown();
-        showToast(`Token baru "${freshToken}" dirilis untuk ${scheduledToday.length} ujian hari ini.`, 'success');
       } catch (err) {
-        showToast('Gagal me-refresh token global: ' + (err.message || err), 'error');
-      } finally {
-        hideLoading();
+        showToast('Terjadi gangguan koneksi saat menyimpan status token.', 'error');
       }
     }
 
     function copyExamTokenToClipboard(tokenText) {
       if (!tokenText || /^\*+$/.test(tokenText)) {
-        showToast('Token sedang nonaktif (OFF).', 'warning');
+        showToast('Token sedang nonaktif (******).', 'warning');
         return;
       }
       navigator.clipboard.writeText(tokenText).then(() => {
@@ -7311,12 +7046,120 @@
       });
     }
 
+    async function handleManualRefreshToken(examId) {
+      const item = _tokenListCache.find(x => x.ExamID === examId);
+      if (!item) return;
+
+      const freshToken = generateSixCharAlphanumericToken();
+      const res = await callBackend('refreshExamTokenNow', [STATE.token, examId, freshToken], 'Membuat token acak 6 karakter baru...');
+      if (res && res.success) {
+        const finalToken = normalizeSixCharToken(res.token || freshToken);
+        item._isToggleOn = true;
+        item._activeTokenCode = finalToken;
+        item.Token = finalToken;
+        item.Status = 'Aktif';
+        if (res.tokenData && typeof res.tokenData.RemainingRefreshSeconds === 'number') {
+          item.RemainingRefreshSeconds = res.tokenData.RemainingRefreshSeconds;
+        }
+        syncTokenToMasterExams(examId, finalToken, 'Aktif');
+        renderTokenReleaseCards();
+        showToast(res.message || ('Token baru dirilis: ' + finalToken), 'success');
+      }
+    }
+
+    function openTokenScheduleModal(examId) {
+      const item = _tokenListCache.find(x => x.ExamID === examId);
+      if (!item) return;
+
+      const body = `
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Nama Sesi / Gelombang Ujian *</label>
+            <input type="text" id="mdlTokSessionName" class="form-control" value="${escapeHtml(item.SessionName || 'Sesi 1')}" placeholder="Contoh: Sesi 1 / Gelombang 1">
+          </div>
+          <div class="form-group">
+            <label>Status Toggle Token</label>
+            <select id="mdlTokStatus" class="form-control">
+              <option value="Aktif" ${item._isToggleOn ? 'selected' : ''}>ON / Aktif (Tampil 6 Karakter)</option>
+              <option value="Selesai" ${!item._isToggleOn ? 'selected' : ''}>OFF / Nonaktif (Tampil ******)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Jam Mulai Aktif Token (Jadwal Otomatis) *</label>
+            <input type="time" id="mdlTokStart" class="form-control" value="${escapeHtml(item.TokenReleaseStart || item.StartTime)}">
+          </div>
+          <div class="form-group">
+            <label>Jam Kedaluwarsa Token (Otomatis Hangus) *</label>
+            <input type="time" id="mdlTokEnd" class="form-control" value="${escapeHtml(item.TokenReleaseEnd || item.EndTime)}">
+          </div>
+        </div>
+
+        <div style="background:#f8fafc; padding:14px; border-radius:8px; border:1px solid var(--border); display:flex; flex-direction:column; gap:10px;">
+          <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;">
+            <input type="checkbox" id="mdlTokAutoRefresh" ${item.AutoRefreshToken ? 'checked' : ''}>
+            Aktifkan Auto-Refresh Interval (Ganti Token Otomatis Setiap 15 Menit)
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-weight:600; cursor:pointer; color:var(--primary-dark);">
+            <input type="checkbox" id="mdlTokGenNow" checked>
+            Generate Token Acak 6 Karakter Baru (Huruf & Angka) Saat Menyimpan
+          </label>
+        </div>
+      `;
+
+      const footer = `
+        <button class="btn btn-outline" onclick="closeUniversalModal()">Batal</button>
+        <button class="btn btn-primary" onclick="submitTokenScheduleModal('${examId}')"><i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan Token</button>
+      `;
+
+      openUniversalModal('Pengaturan Rilis & Jadwal Token — ' + escapeHtml(item.ExamTitle), body, footer);
+    }
+
+    async function submitTokenScheduleModal(examId) {
+      const targetStatus = document.getElementById('mdlTokStatus').value;
+      const turnOn = targetStatus === 'Aktif';
+      const newToken = turnOn ? generateSixCharAlphanumericToken() : '******';
+
+      const payload = {
+        ExamID: examId,
+        SessionName: document.getElementById('mdlTokSessionName').value.trim(),
+        Status: targetStatus,
+        Token: newToken,
+        TokenReleaseStart: document.getElementById('mdlTokStart').value,
+        TokenReleaseEnd: document.getElementById('mdlTokEnd').value,
+        AutoRefreshToken: document.getElementById('mdlTokAutoRefresh').checked,
+        GenerateNewToken: turnOn && document.getElementById('mdlTokGenNow').checked
+      };
+
+      const res = await callBackend('saveExamTokenScheduleAndControl', [STATE.token, payload], 'Menyimpan jadwal rilis token...');
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        closeUniversalModal();
+        loadTokenReleaseDashboard(true);
+        refreshTeacherData();
+      } else {
+        showToast((res && res.message) || 'Gagal menyimpan pengaturan token.', 'error');
+      }
+    }
+
     /* =====================================================================
        MODUL SYSTEM: BACKUP & RESTORE (ADMIN ONLY)
        ===================================================================== */
     const CBT_APP_VERSION = 'v2.6';
     const CBT_COMPATIBLE_VERSIONS = ['v2.4', 'v2.5', 'v2.6'];
     let _parsedRestorePayload = null;
+
+    // 1. Update Proteksi Role pada switchTeacherTab
+    const _origSwitchTeacherTab = switchTeacherTab;
+    switchTeacherTab = function(tabId) {
+      if (STATE.session && STATE.session.Role !== 'ADMIN' && tabId === 'tabBackupRestore') {
+        showToast('Akses ditolak: Menu Backup & Restore hanya tersedia untuk Administrator.', 'warning');
+        return;
+      }
+      _origSwitchTeacherTab(tabId);
+      if (tabId === 'tabBackupRestore') {
+        initBackupRestorePanel();
+      }
+    };
 
     function initBackupRestorePanel() {
       updateBackupFilenamePreview();
@@ -7909,6 +7752,229 @@
         logs.push({ module: modKey, restored, skipped, failed, note });
       }
       return logs;
+    }
+    /* =====================================================================
+       MODUL RUANG & PENGAWAS (PROKTOR)
+       ===================================================================== */
+    window._roomsCache = [];
+    window._proctorsCache = [];
+
+    async function loadRoomsAndProctors() {
+      const res = await callBackend('getRoomsAndProctors', [STATE.token], 'Memuat data ruang & pengawas...');
+      if (!res || !res.success) return;
+      window._roomsCache = res.rooms || [];
+      window._proctorsCache = res.proctors || [];
+      renderRoomsCards();
+      renderProctorsTable();
+    }
+
+    function renderRoomsCards() {
+      const grid = document.getElementById('roomsCardsGrid');
+      if (!grid) return;
+      const list = window._roomsCache || [];
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--text-muted); border:1px dashed var(--border); border-radius:10px;">
+            Belum ada ruang ujian. Klik tombol <strong>"+ Tambah Ruang"</strong> untuk menambahkan ruang baru.
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(r => `
+        <div class="room-card">
+          <div>
+            <div class="room-card-title">${escapeHtml(r.RoomName)}</div>
+            <div class="room-card-meta">
+              <div><i class="fa-solid fa-users" style="width:16px;"></i> Kapasitas: <strong>${escapeHtml(r.Capacity)} peserta</strong> &bull; ${escapeHtml(r.SessionName || 'Sesi 1')}</div>
+              <div><i class="fa-solid fa-user-tie" style="width:16px;"></i> Pengawas: <strong>${escapeHtml(r.ProctorName || 'Belum ditentukan')}</strong></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; padding-top:10px; border-top:1px solid #dbeafe;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="openRoomModal('${r.RoomID}')">
+              <i class="fa-solid fa-pen"></i> Edit
+            </button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteRoom('${r.RoomID}', '${escapeHtml(r.RoomName)}')">
+              <i class="fa-solid fa-trash"></i> Hapus
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderProctorsTable() {
+      const tbody = document.getElementById('proctorsTableBody');
+      if (!tbody) return;
+      const list = window._proctorsCache || [];
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted);">Belum ada data pengawas.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(p => `
+        <tr>
+          <td><strong>${escapeHtml(p.FullName)}</strong></td>
+          <td>${escapeHtml(p.NIP || '-')}</td>
+          <td>${escapeHtml(p.Phone || '-')}</td>
+          <td>
+            <span class="badge ${p.Status === 'Aktif' ? 'badge-green' : 'badge-gray'}">
+              ${escapeHtml(p.Status || 'Aktif')}
+            </span>
+          </td>
+          <td>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openProctorModal('${p.ProctorID}')" title="Edit Pengawas">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteProctor('${p.ProctorID}', '${escapeHtml(p.FullName)}')" title="Hapus Pengawas">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openRoomModal(roomId = '') {
+      const r = (window._roomsCache || []).find(x => x.RoomID === roomId) || {
+        RoomName: '', Capacity: 20, SessionName: 'Sesi 1', ProctorID: '', ProctorName: ''
+      };
+      const proctorOpts = '<option value="">-- Belum ditentukan --</option>' +
+        (window._proctorsCache || []).map(p =>
+          `<option value="${escapeHtml(p.ProctorID)}" data-name="${escapeHtml(p.FullName)}" ${String(r.ProctorID) === String(p.ProctorID) ? 'selected' : ''}>${escapeHtml(p.FullName)}${p.NIP ? ' (' + escapeHtml(p.NIP) + ')' : ''}</option>`
+        ).join('');
+
+      const body = `
+        <div class="form-group">
+          <label>Nama Ruang Ujian *</label>
+          <input type="text" id="mdlRoomName" class="form-control" value="${escapeHtml(r.RoomName)}" placeholder="Contoh: Lab Komputer 1" required>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Kapasitas Peserta *</label>
+            <input type="number" id="mdlRoomCap" class="form-control" min="1" value="${escapeHtml(r.Capacity)}" required>
+          </div>
+          <div class="form-group">
+            <label>Sesi Ujian</label>
+            <select id="mdlRoomSession" class="form-control">
+              ${['Sesi 1', 'Sesi 2', 'Sesi 3', 'Sesi 4'].map(s => `<option value="${s}" ${r.SessionName === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Pengawas / Proktor (Opsional)</label>
+          <select id="mdlRoomProctor" class="form-control">${proctorOpts}</select>
+        </div>
+      `;
+      const footer = `
+        <button type="button" class="btn btn-outline" onclick="closeUniversalModal()">Batal</button>
+        <button type="button" class="btn btn-primary" onclick="submitRoomModal('${roomId}')">
+          <i class="fa-solid fa-check"></i> Simpan Ruang
+        </button>
+      `;
+      openUniversalModal(roomId ? 'Edit Ruang Ujian' : 'Tambah Ruang Ujian', body, footer);
+    }
+
+    async function submitRoomModal(roomId) {
+      const sel = document.getElementById('mdlRoomProctor');
+      const selectedOpt = sel.options[sel.selectedIndex];
+      const payload = {
+        RoomID: roomId,
+        RoomName: document.getElementById('mdlRoomName').value.trim(),
+        Capacity: parseInt(document.getElementById('mdlRoomCap').value, 10) || 20,
+        SessionName: document.getElementById('mdlRoomSession').value,
+        ProctorID: sel.value || '',
+        ProctorName: sel.value ? (selectedOpt.getAttribute('data-name') || '') : ''
+      };
+      if (!payload.RoomName) {
+        showToast('Nama ruang wajib diisi.', 'warning');
+        return;
+      }
+      const res = await callBackend('saveRoom', [STATE.token, payload], 'Menyimpan ruang ujian...');
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        closeUniversalModal();
+        loadRoomsAndProctors();
+      }
+    }
+
+    async function confirmDeleteRoom(roomId, name) {
+      const ok = await showConfirmDialog({
+        title: 'Hapus Ruang Ujian?',
+        message: `Ruang ujian <strong>"${escapeHtml(name)}"</strong> akan dihapus dari sistem.`
+      });
+      if (!ok) return;
+      const res = await callBackend('deleteRoom', [STATE.token, roomId], 'Menghapus ruang ujian...');
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        loadRoomsAndProctors();
+      }
+    }
+
+    function openProctorModal(proctorId = '') {
+      const p = (window._proctorsCache || []).find(x => x.ProctorID === proctorId) || {
+        FullName: '', NIP: '', Phone: '', Status: 'Aktif'
+      };
+      const body = `
+        <div class="form-group">
+          <label>Nama Lengkap Pengawas / Proktor *</label>
+          <input type="text" id="mdlProcName" class="form-control" value="${escapeHtml(p.FullName)}" required>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>NIP (Opsional)</label>
+            <input type="text" id="mdlProcNip" class="form-control" value="${escapeHtml(p.NIP || '')}">
+          </div>
+          <div class="form-group">
+            <label>No. HP / WhatsApp</label>
+            <input type="text" id="mdlProcPhone" class="form-control" value="${escapeHtml(p.Phone || '')}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="mdlProcStatus" class="form-control">
+            <option value="Aktif" ${p.Status !== 'Nonaktif' ? 'selected' : ''}>Aktif</option>
+            <option value="Nonaktif" ${p.Status === 'Nonaktif' ? 'selected' : ''}>Nonaktif</option>
+          </select>
+        </div>
+      `;
+      const footer = `
+        <button type="button" class="btn btn-outline" onclick="closeUniversalModal()">Batal</button>
+        <button type="button" class="btn btn-primary" onclick="submitProctorModal('${proctorId}')">
+          <i class="fa-solid fa-check"></i> Simpan Pengawas
+        </button>
+      `;
+      openUniversalModal(proctorId ? 'Edit Data Pengawas' : 'Tambah Pengawas / Proktor', body, footer);
+    }
+
+    async function submitProctorModal(proctorId) {
+      const payload = {
+        ProctorID: proctorId,
+        FullName: document.getElementById('mdlProcName').value.trim(),
+        NIP: document.getElementById('mdlProcNip').value.trim(),
+        Phone: document.getElementById('mdlProcPhone').value.trim(),
+        Status: document.getElementById('mdlProcStatus').value
+      };
+      if (!payload.FullName) {
+        showToast('Nama pengawas wajib diisi.', 'warning');
+        return;
+      }
+      const res = await callBackend('saveProctor', [STATE.token, payload], 'Menyimpan data pengawas...');
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        closeUniversalModal();
+        loadRoomsAndProctors();
+      }
+    }
+
+    async function confirmDeleteProctor(proctorId, name) {
+      const ok = await showConfirmDialog({
+        title: 'Hapus Data Pengawas?',
+        message: `Data pengawas <strong>"${escapeHtml(name)}"</strong> akan dihapus dari sistem.`
+      });
+      if (!ok) return;
+      const res = await callBackend('deleteProctor', [STATE.token, proctorId], 'Menghapus data pengawas...');
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        loadRoomsAndProctors();
+      }
     }
   </script>
 </body>

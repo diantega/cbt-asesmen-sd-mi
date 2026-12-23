@@ -7909,71 +7909,147 @@
       }
     }
 
+    function toggleProctorSourceMode(mode) {
+      const wrap = document.getElementById('mdlProcTeacherPickWrap');
+      if (wrap) {
+        wrap.classList.toggle('hidden', mode !== 'TEACHER');
+      }
+      if (mode === 'MANUAL') {
+        const sel = document.getElementById('mdlProcTeacherSelect');
+        if (sel) sel.value = '';
+      }
+    }
+
+    function applySelectedTeacherToProctor(teacherId) {
+      if (!teacherId) return;
+      const t = (STATE.master.teachers || []).find(x => String(x.TeacherID) === String(teacherId));
+      if (!t) return;
+      const nameEl = document.getElementById('mdlProcName');
+      const userEl = document.getElementById('mdlProcUsername');
+      const phoneEl = document.getElementById('mdlProcPhone');
+      if (nameEl) nameEl.value = t.FullName || '';
+      if (userEl) userEl.value = t.Username || '';
+      if (phoneEl) phoneEl.value = t.Phone || '';
+    }
+
     function openProctorModal(proctorId = '') {
+      const isEdit = Boolean(proctorId);
       const p = (window._proctorsCache || []).find(x => x.ProctorID === proctorId) || {
-        FullName: '', NIP: '', Phone: '', Status: 'Aktif'
+        FullName: '',
+        RoomID: '',
+        Username: '',
+        Password: '',
+        Phone: '',
+        Status: 'Aktif'
       };
+
+      const roomOpts = '<option value="">-- Semua Ruang --</option>' +
+        (window._roomsCache || []).map(r =>
+          `<option value="${escapeHtml(r.RoomID)}" ${String(p.RoomID || '') === String(r.RoomID) ? 'selected' : ''}>${escapeHtml(r.RoomName)}</option>`
+        ).join('');
+
+      const teacherOpts = '<option value="">-- Pilih Data Guru --</option>' +
+        (STATE.master.teachers || []).map(t =>
+          `<option value="${escapeHtml(t.TeacherID)}">${escapeHtml(t.FullName)}${t.Username ? ' (' + escapeHtml(t.Username) + ')' : ''}</option>`
+        ).join('');
+
       const body = `
-        <div class="form-group">
-          <label>Nama Lengkap Pengawas / Proktor *</label>
-          <input type="text" id="mdlProcName" class="form-control" value="${escapeHtml(p.FullName)}" required>
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:16px;">
+          <div style="font-size:12.5px; font-weight:700; color:#334155; margin-bottom:8px;">Sumber Data Pengawas Ruang</div>
+          <div style="display:flex; flex-wrap:wrap; gap:18px; align-items:center;">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:13px; cursor:pointer; margin:0;">
+              <input type="radio" name="mdlProcSource" value="MANUAL" checked onchange="toggleProctorSourceMode('MANUAL')">
+              Ketik Manual
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:13px; cursor:pointer; margin:0;">
+              <input type="radio" name="mdlProcSource" value="TEACHER" onchange="toggleProctorSourceMode('TEACHER')">
+              Ambil dari Data Guru
+            </label>
+          </div>
+          <div id="mdlProcTeacherPickWrap" class="hidden" style="margin-top:10px;">
+            <select id="mdlProcTeacherSelect" class="form-control" onchange="applySelectedTeacherToProctor(this.value)">
+              ${teacherOpts}
+            </select>
+          </div>
         </div>
+
         <div class="form-grid">
           <div class="form-group">
-            <label>NIP (Opsional)</label>
-            <input type="text" id="mdlProcNip" class="form-control" value="${escapeHtml(p.NIP || '')}">
+            <label>Nama Lengkap Pengawas *</label>
+            <input type="text" id="mdlProcName" class="form-control" value="${escapeHtml(p.FullName)}" required>
           </div>
+          <div class="form-group">
+            <label>Ruang Tugas</label>
+            <select id="mdlProcRoom" class="form-control">${roomOpts}</select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Username Login Pengawas *</label>
+            <input type="text" id="mdlProcUsername" class="form-control" value="${escapeHtml(p.Username || '')}" placeholder="Contoh: pengawas1" autocomplete="off" style="background:#eef4ff; border-color:#cbd5e1;" required>
+          </div>
+          <div class="form-group">
+            <label>Password ${isEdit ? '(Kosongkan jika tetap)' : '*'}</label>
+            <input type="password" id="mdlProcPassword" class="form-control" value="" placeholder="${isEdit ? 'Biarkan kosong jika tidak diubah' : 'Masukkan password'}" autocomplete="new-password" style="background:#eef4ff; border-color:#cbd5e1;" ${isEdit ? '' : 'required'}>
+          </div>
+        </div>
+
+        <div class="form-grid">
           <div class="form-group">
             <label>No. HP / WhatsApp</label>
             <input type="text" id="mdlProcPhone" class="form-control" value="${escapeHtml(p.Phone || '')}">
           </div>
+          <div class="form-group"></div>
         </div>
-        <div class="form-group">
-          <label>Status</label>
-          <select id="mdlProcStatus" class="form-control">
-            <option value="Aktif" ${p.Status !== 'Nonaktif' ? 'selected' : ''}>Aktif</option>
-            <option value="Nonaktif" ${p.Status === 'Nonaktif' ? 'selected' : ''}>Nonaktif</option>
-          </select>
+
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px 14px; font-size:12px; color:#64748b; line-height:1.5; margin-top:4px;">
+          * Akun Pengawas Ruang hanya dapat mengakses menu <strong style="color:#475569;">Monitoring &amp; Reset Login</strong> (termasuk melihat Token aktif).
         </div>
       `;
+
       const footer = `
         <button type="button" class="btn btn-outline" onclick="closeUniversalModal()">Batal</button>
-        <button type="button" class="btn btn-primary" onclick="submitProctorModal('${proctorId}')">
+        <button type="button" class="btn btn-success" onclick="submitProctorModal('${proctorId}')">
           <i class="fa-solid fa-check"></i> Simpan Pengawas
         </button>
       `;
-      openUniversalModal(proctorId ? 'Edit Data Pengawas' : 'Tambah Pengawas / Proktor', body, footer);
+
+      openUniversalModal(isEdit ? 'Edit Pengawas Ruang' : 'Tambah Pengawas Ruang Baru', body, footer);
     }
 
     async function submitProctorModal(proctorId) {
-      const payload = {
-        ProctorID: proctorId,
-        FullName: document.getElementById('mdlProcName').value.trim(),
-        NIP: document.getElementById('mdlProcNip').value.trim(),
-        Phone: document.getElementById('mdlProcPhone').value.trim(),
-        Status: document.getElementById('mdlProcStatus').value
-      };
-      if (!payload.FullName) {
-        showToast('Nama pengawas wajib diisi.', 'warning');
+      const username = document.getElementById('mdlProcUsername').value.trim();
+      const password = document.getElementById('mdlProcPassword').value.trim();
+      const fullName = document.getElementById('mdlProcName').value.trim();
+
+      if (!fullName) {
+        showToast('Nama lengkap pengawas wajib diisi.', 'warning');
         return;
       }
+      if (!username) {
+        showToast('Username login pengawas wajib diisi.', 'warning');
+        return;
+      }
+      if (!proctorId && !password) {
+        showToast('Password pengawas wajib diisi.', 'warning');
+        return;
+      }
+
+      const payload = {
+        ProctorID: proctorId,
+        FullName: fullName,
+        RoomID: document.getElementById('mdlProcRoom').value || '',
+        Username: username,
+        Password: password,
+        Phone: document.getElementById('mdlProcPhone').value.trim(),
+        Status: 'Aktif'
+      };
+
       const res = await callBackend('saveProctor', [STATE.token, payload], 'Menyimpan data pengawas...');
       if (res && res.success) {
         showToast(res.message, 'success');
         closeUniversalModal();
-        loadRoomsAndProctors();
-      }
-    }
-
-    async function confirmDeleteProctor(proctorId, name) {
-      const ok = await showConfirmDialog({
-        title: 'Hapus Data Pengawas?',
-        message: `Data pengawas <strong>"${escapeHtml(name)}"</strong> akan dihapus dari sistem.`
-      });
-      if (!ok) return;
-      const res = await callBackend('deleteProctor', [STATE.token, proctorId], 'Menghapus data pengawas...');
-      if (res && res.success) {
-        showToast(res.message, 'success');
         loadRoomsAndProctors();
       }
     }

@@ -1489,7 +1489,7 @@
                 </thead>
                 <tbody id="proctorsTableBody">
                   <tr>
-                    <td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted);">
+                    <td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">
                       Belum ada data pengawas.
                     </td>
                   </tr>
@@ -8053,6 +8053,21 @@
         showToast(res.message, 'success');
         closeUniversalModal();
         loadRoomsAndProctors();
+      }
+    }
+
+    async function confirmDeleteProctor(proctorId, name) {
+      const ok = await showConfirmDialog({
+        title: 'Hapus Data Pengawas?',
+        message: `Akun dan data pengawas <strong>"${escapeHtml(name)}"</strong> akan dihapus secara permanen.`
+      });
+      if (!ok) return;
+      const res = await callBackend('deleteProctor', [STATE.token, proctorId], 'Menghapus data pengawas...');
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        loadRoomsAndProctors();
+      } else {
+        showToast((res && res.message) || 'Gagal menghapus data pengawas.', 'error');
       }
     }
   </script>

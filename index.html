@@ -1108,7 +1108,7 @@
         <button class="nav-btn" data-tab="tabStudents" onclick="switchTeacherTab('tabStudents')">
           <i class="fa-solid fa-user-graduate"></i> Data Siswa
         </button>
-        <button class="nav-btn" data-tab="tabRoomsProctors" onclick="switchTeacherTab('tabRoomsProctors')">
+        <button class="nav-btn" data-tab="tabRoomsProctors" data-admin-only="true" onclick="switchTeacherTab('tabRoomsProctors')">
           <i class="fa-solid fa-building-user"></i> Ruang &amp; Pengawas
         </button>
         <div class="nav-section-label">Manajemen Soal</div>
@@ -3239,7 +3239,7 @@
       const role = String(STATE.session ? STATE.session.Role : '').toUpperCase();
       const isProctor = (role === 'PENGAWAS' || role === 'PROCTOR');
 
-      const adminOnlyTabs = ['tabSettings', 'tabExams', 'tabTokenRelease', 'tabResults', 'tabItemAnalysis', 'tabMonitoring', 'tabPrintAdmin', 'tabBackupRestore'];
+      const adminOnlyTabs = ['tabSettings', 'tabRoomsProctors', 'tabExams', 'tabTokenRelease', 'tabResults', 'tabItemAnalysis', 'tabMonitoring', 'tabPrintAdmin', 'tabBackupRestore'];
       const proctorAllowedTabs = ['tabTokenRelease', 'tabMonitoring'];
 
       if (isProctor && !proctorAllowedTabs.includes(tabId)) {

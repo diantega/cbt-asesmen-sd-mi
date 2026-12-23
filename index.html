@@ -3170,26 +3170,61 @@
     }
 
     function applyRolePermissionsUI() {
-      const role = STATE.session ? STATE.session.Role : '';
+      const role = String(STATE.session ? STATE.session.Role : '').toUpperCase();
       const isAdmin = (role === 'ADMIN');
-      document.querySelectorAll('[data-admin-only="true"]').forEach(el => {
+      const isProctor = (role === 'PENGAWAS' || role === 'PROCTOR');
+
+      // 1. Atur visibilitas label seksi sidebar
+      document.querySelectorAll('.sidebar-nav .nav-section-label').forEach(lbl => {
+        const text = (lbl.textContent || '').trim().toUpperCase();
+        if (isProctor) {
+          lbl.classList.toggle('hidden', text !== 'PELAKSANAAN & EVALUASI');
+        } else {
+          const adminOnly = lbl.getAttribute('data-admin-only') === 'true';
+          lbl.classList.toggle('hidden', adminOnly && !isAdmin);
+        }
+      });
+
+      // 2. Atur visibilitas tombol menu sidebar
+      document.querySelectorAll('.sidebar-nav .nav-btn').forEach(btn => {
+        const tab = btn.getAttribute('data-tab');
+        if (isProctor) {
+          const allowedProctorTabs = ['tabTokenRelease', 'tabMonitoring'];
+          btn.classList.toggle('hidden', !allowedProctorTabs.includes(tab));
+        } else {
+          const adminOnly = btn.getAttribute('data-admin-only') === 'true';
+          btn.classList.toggle('hidden', adminOnly && !isAdmin);
+        }
+      });
+
+      // 3. Elemen non-sidebar yang bertanda data-admin-only (misal tombol di dashboard)
+      document.querySelectorAll('main [data-admin-only="true"]').forEach(el => {
         el.classList.toggle('hidden', !isAdmin);
       });
     }
 
     function routeByRole() {
       document.getElementById('loginView').classList.add('hidden');
-      if (STATE.session.Role === 'GURU' || STATE.session.Role === 'ADMIN') {
+      const role = String(STATE.session ? STATE.session.Role : '').toUpperCase();
+      const isProctor = (role === 'PENGAWAS' || role === 'PROCTOR');
+
+      if (role === 'GURU' || role === 'ADMIN' || isProctor) {
         document.getElementById('studentDashboardView').classList.add('hidden');
         document.getElementById('examRunnerView').classList.add('hidden');
         document.getElementById('teacherAppView').classList.remove('hidden');
 
-        const roleLabel = STATE.session.Role === 'ADMIN' ? 'Administrator' : 'Guru';
+        const roleLabel = role === 'ADMIN' ? 'Administrator' : (isProctor ? 'Pengawas Ruang' : 'Guru');
         document.getElementById('topbarTeacherName').innerHTML =
           `<i class="fa-solid fa-user-tie"></i> ${escapeHtml(STATE.session.FullName)} (${roleLabel})`;
 
         applyRolePermissionsUI();
-        switchTeacherTab('tabDashboard');
+
+        if (isProctor) {
+          switchTeacherTab('tabMonitoring');
+          loadTokenReleaseDashboard(true);
+        } else {
+          switchTeacherTab('tabDashboard');
+        }
         refreshTeacherData();
       } else {
         document.getElementById('teacherAppView').classList.add('hidden');
@@ -3201,8 +3236,17 @@
 
     /* ================= NAVIGASI SIDEBAR GURU ================= */
     function switchTeacherTab(tabId) {
-      const adminOnlyTabs = ['tabSettings', 'tabExams', 'tabTokenRelease', 'tabResults', 'tabItemAnalysis', 'tabMonitoring', 'tabPrintAdmin'];
-      if (STATE.session && STATE.session.Role === 'GURU' && adminOnlyTabs.includes(tabId)) {
+      const role = String(STATE.session ? STATE.session.Role : '').toUpperCase();
+      const isProctor = (role === 'PENGAWAS' || role === 'PROCTOR');
+
+      const adminOnlyTabs = ['tabSettings', 'tabExams', 'tabTokenRelease', 'tabResults', 'tabItemAnalysis', 'tabMonitoring', 'tabPrintAdmin', 'tabBackupRestore'];
+      const proctorAllowedTabs = ['tabTokenRelease', 'tabMonitoring'];
+
+      if (isProctor && !proctorAllowedTabs.includes(tabId)) {
+        showToast('Akses ditolak: Akun Pengawas hanya dapat mengakses Rilis Token dan Monitoring & Reset Login.', 'warning');
+        return;
+      }
+      if (role === 'GURU' && adminOnlyTabs.includes(tabId)) {
         showToast('Akses ditolak: Menu ini hanya tersedia untuk Administrator.', 'warning');
         return;
       }
@@ -3229,6 +3273,8 @@
         renderBeritaAcaraTable();
       } else if (tabId === 'tabRoomsProctors') {
         loadRoomsAndProctors();
+      } else if (tabId === 'tabBackupRestore') {
+        initBackupRestorePanel();
       }
     }
 

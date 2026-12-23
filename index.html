@@ -1480,6 +1480,7 @@
                 <thead>
                   <tr>
                     <th>Nama Pengawas</th>
+                    <th>Username</th>
                     <th>NIP</th>
                     <th>No. HP</th>
                     <th>Status</th>
@@ -7807,13 +7808,14 @@
       if (!tbody) return;
       const list = window._proctorsCache || [];
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted);">Belum ada data pengawas.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">Belum ada data pengawas.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = list.map(p => `
         <tr>
           <td><strong>${escapeHtml(p.FullName)}</strong></td>
+          <td>${p.Username ? `<span class="badge badge-blue">${escapeHtml(p.Username)}</span>` : '-'}</td>
           <td>${escapeHtml(p.NIP || '-')}</td>
           <td>${escapeHtml(p.Phone || '-')}</td>
           <td>

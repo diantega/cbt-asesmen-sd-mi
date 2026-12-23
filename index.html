@@ -7850,7 +7850,7 @@ function renderRoomsCards() {
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end; border-top:1px solid #dbeafe; padding-top:10px;">
         <button type="button" class="btn btn-outline btn-sm" onclick="openRoomModal('${r.RoomID}')"><i class="fa-solid fa-pen"></i> Edit</button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteRoom('${r.RoomID}', '${escapeHtml(r.RoomName)}')"><i class="fa-solid fa-trash"></i> Hapus</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteRoom('${r.RoomID}')"><i class="fa-solid fa-trash"></i> Hapus</button>
       </div>
     </div>
   `).join('');
@@ -7922,7 +7922,9 @@ async function submitRoomModal(roomId) {
   }
 }
 
-async function confirmDeleteRoom(roomId, name) {
+async function confirmDeleteRoom(roomId) {
+  const item = (STATE.master.rooms || []).find(x => x.RoomID === roomId) || {};
+  const name = item.RoomName || '';
   const ok = await showConfirmDialog({
     title: 'Hapus Ruang Ujian?',
     message: `Data ruang <strong>"${escapeHtml(name)}"</strong> akan dihapus dari sistem.`
@@ -7932,6 +7934,8 @@ async function confirmDeleteRoom(roomId, name) {
   if (res && res.success) {
     showToast(res.message, 'success');
     await loadRoomsAndProctors();
+  } else {
+    showToast((res && res.message) || 'Gagal menghapus data.', 'error');
   }
 }
 
@@ -7954,7 +7958,7 @@ function renderProctorsTable() {
       <td><span class="badge ${p.Status === 'Aktif' ? 'badge-green' : 'badge-gray'}">${escapeHtml(p.Status || 'Aktif')}</span></td>
       <td>
         <button type="button" class="btn btn-outline btn-sm" onclick="openProctorModal('${p.ProctorID}')"><i class="fa-solid fa-pen"></i></button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteProctor('${p.ProctorID}', '${escapeHtml(p.FullName)}')"><i class="fa-solid fa-trash"></i></button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteProctor('${p.ProctorID}')"><i class="fa-solid fa-trash"></i></button>
       </td>
     </tr>
   `).join('');
@@ -8036,7 +8040,9 @@ async function submitProctorModal(proctorId) {
   }
 }
 
-async function confirmDeleteProctor(proctorId, name) {
+async function confirmDeleteProctor(proctorId) {
+  const item = (STATE.master.proctors || []).find(x => x.ProctorID === proctorId) || {};
+  const name = item.FullName || '';
   const ok = await showConfirmDialog({
     title: 'Hapus Data Pengawas?',
     message: `Akun pengawas <strong>"${escapeHtml(name)}"</strong> akan dihapus secara permanen.`
@@ -8046,6 +8052,8 @@ async function confirmDeleteProctor(proctorId, name) {
   if (res && res.success) {
     showToast(res.message, 'success');
     await loadRoomsAndProctors();
+  } else {
+    showToast((res && res.message) || 'Gagal menghapus data.', 'error');
   }
 }
   </script>

@@ -2890,12 +2890,25 @@
       const uploadedUrlCache = {};
       const parsedBlocks = [];
 
+      const isInsideSkippedXmlNode = (node) => {
+        let parent = node.parentNode;
+        while (parent) {
+          const nName = parent.nodeName || '';
+          if (nName === 'mc:Fallback' || nName === 'w:del') return true;
+          parent = parent.parentNode;
+        }
+        return false;
+      };
+
       // Ekstrak setiap paragraf beserta gambar tertanam (a:blip r:embed)
       for (let i = 0; i < paragraphs.length; i++) {
         const p = paragraphs[i];
+        if (isInsideSkippedXmlNode(p)) continue;
+
         const textNodes = p.getElementsByTagName('w:t');
         let lineText = '';
         for (let t = 0; t < textNodes.length; t++) {
+          if (isInsideSkippedXmlNode(textNodes[t])) continue;
           lineText += textNodes[t].textContent || '';
         }
         lineText = lineText.trim();
@@ -2903,6 +2916,7 @@
         const blips = p.getElementsByTagName('a:blip');
         const imageUrls = [];
         for (let b = 0; b < blips.length; b++) {
+          if (isInsideSkippedXmlNode(blips[b])) continue;
           const embedId = blips[b].getAttribute('r:embed');
           const targetRel = relsMap[embedId];
           if (targetRel) {
@@ -2960,15 +2974,27 @@
         questions.push(qObj);
       };
 
+      const hasSoalTag = parsedBlocks.some(b => /^\[SOAL(?:\s*#?\s*\d+)?\]/i.test(b.text));
+
       for (const blk of parsedBlocks) {
         const txt = blk.text;
-        const isNewTag = /^\[SOAL\]/i.test(txt);
-        const isNumberedStart = !curQ && /^\d+[\.\)]\s+/.test(txt);
+        const tagMatch = txt.match(/^\[SOAL(?:\s*#?\s*(\d+))?\]/i);
+        const isNewTag = Boolean(tagMatch);
+        const isNumberedStart = !hasSoalTag
+          && /^\d+[\.\)]\s+/.test(txt)
+          && !txt.includes('=>')
+          && !(curQ && (curQ.QuestionType === 'MENJODOHKAN' || curQ.QuestionType === 'BENAR_SALAH') && !/^PERTANYAAN\s*:/i.test(txt));
 
         if (isNewTag || isNumberedStart) {
           finalizeQuestion(curQ);
+          const numMatch = isNumberedStart ? txt.match(/^(\d+)[\.\)]\s+/) : null;
+          const parsedNum = (tagMatch && tagMatch[1])
+            ? parseInt(tagMatch[1], 10)
+            : (numMatch ? parseInt(numMatch[1], 10) : (questions.length + 1));
+
           curQ = {
-            Number: questions.length + 1,
+            Number: parsedNum,
+            QuestionNumber: parsedNum,
             QuestionType: 'PG',
             Weight: 1,
             Difficulty: 'Sedang',
@@ -2988,7 +3014,13 @@
 
         if (!curQ) continue;
 
-        if (/^JENIS\s*:/i.test(txt)) {
+        if (/^(?:NO(?:MOR)?\.?\s*SOAL|NOMOR|NO)\s*:\s*\d+/i.test(txt)) {
+          const nVal = parseInt(txt.split(':')[1].trim(), 10);
+          if (!isNaN(nVal) && nVal > 0) {
+            curQ.Number = nVal;
+            curQ.QuestionNumber = nVal;
+          }
+        } else if (/^JENIS\s*:/i.test(txt)) {
           const val = txt.replace(/^JENIS\s*:/i, '').trim().toUpperCase().replace(/[\s\/-]+/g, '_');
           curQ.QuestionType = ['PG', 'PGK', 'MENJODOHKAN', 'BENAR_SALAH'].includes(val) ? val : 'PG';
         } else if (/^BOBOT\s*:/i.test(txt)) {
@@ -3966,17 +3998,18 @@
         const imgThumb = q.QuestionImageURL
           ? `<img src="${escapeHtml(q.QuestionImageURL)}" alt="Gambar Soal" style="max-height:70px; border-radius:6px; margin-top:6px; display:block; border:1px solid var(--border);">`
           : '';
+        // ---> diletakkan di sini (mengganti baris return lama + ${idx + 1}) <---
+        const qNum = (q.QuestionNumber && Number(q.QuestionNumber) > 0) ? Number(q.QuestionNumber) : (idx + 1);
         return `
           <tr>
-            <td><strong>${idx + 1}</strong></td>
+            <td><strong>${qNum}</strong></td>
             <td>
               <div style="font-weight:700;">${escapeHtml(q.BankTitle)}</div>
               <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(q.SubjectName)} • Kls ${escapeHtml(q.ClassLevel)}</div>
             </td>
             <td><span class="badge badge-blue">${escapeHtml(q.QuestionType)}</span></td>
             <td style="max-width:360px;">
-              <div>${formatRichText(q.QuestionText)}</div>
-              ${imgThumb}
+              <div>${formatRichText(q.QuestionText)}</div>${imgThumb}
             </td>
             <td><span class="badge badge-green">${escapeHtml(keyDisplay)}</span></td>
             <td>
@@ -4047,6 +4080,10 @@
               <option value="MENJODOHKAN" ${q.QuestionType === 'MENJODOHKAN' ? 'selected' : ''}>Menjodohkan (Pasangan Pernyataan & Jawaban)</option>
               <option value="BENAR_SALAH" ${q.QuestionType === 'BENAR_SALAH' ? 'selected' : ''}>Benar atau Salah (Multi Pernyataan)</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label>Bobot Nilai Soal *</label>
+            <input type="number" step="0.5" min="0.5" id="mdlQWeight" class="form-control" value="${q.Weight || 1}">
           </div>
           <div class="form-group">
             <label>Bobot Nilai Soal *</label>
@@ -4284,6 +4321,7 @@
       const payload = {
         QuestionID: questionId,
         BankID: document.getElementById('mdlQBank').value,
+        QuestionNumber: parseInt(document.getElementById('mdlQNumber')?.value, 10) || 0,
         QuestionType: qType,
         Difficulty: 'Sedang',
         Weight: parseFloat(document.getElementById('mdlQWeight').value) || 1,
@@ -4472,6 +4510,10 @@
 
     function removeWordPreviewItem(idx) {
       STATE.wordPreviewList.splice(idx, 1);
+      STATE.wordPreviewList.forEach((item, i) => {
+        item.Number = i + 1;
+        item.QuestionNumber = i + 1;
+      });
       renderWordPreviewTable();
     }
 
@@ -4597,7 +4639,15 @@
         if (!ok) return;
       }
 
-      const res = await callBackend('commitWordImportQuestions', [STATE.token, bankId, validQuestions], 'Menyimpan ' + validQuestions.length + ' soal ke Bank Soal...');
+      const orderedValidQuestions = validQuestions
+        .slice()
+        .sort((a, b) => (parseInt(a.QuestionNumber || a.Number, 10) || 0) - (parseInt(b.QuestionNumber || b.Number, 10) || 0))
+        .map((q, idx) => ({
+          ...q,
+          Number: parseInt(q.QuestionNumber || q.Number, 10) || (idx + 1),
+          QuestionNumber: parseInt(q.QuestionNumber || q.Number, 10) || (idx + 1)
+        }));
+      const res = await callBackend('commitWordImportQuestions', [STATE.token, bankId, orderedValidQuestions], 'Menyimpan ' + orderedValidQuestions.length + ' soal ke Bank Soal...');
       if (res.success) {
         showToast(res.message, 'success');
         clearWordPreview();
@@ -4704,7 +4754,7 @@
         QuestionCount: 20,
         BankID: STATE.master.banks[0].BankID,
         SelectionMethod: 'RANDOM',
-        RandomizeQuestions: 'TRUE',
+        RandomizeQuestions: 'FALSE',
         RandomizeOptions: 'TRUE',
         MaxAttempts: 1,
         Token: '******',
@@ -4860,15 +4910,18 @@
         return;
       }
       const preselected = window._examPreselectedQuestionIds || [];
-      listEl.innerHTML = qList.map((q, idx) => `
+      listEl.innerHTML = qList.map((q, idx) => {
+        const qNum = (q.QuestionNumber && Number(q.QuestionNumber) > 0) ? Number(q.QuestionNumber) : (idx + 1);
+        return `
         <label style="display:flex; align-items:flex-start; gap:8px; padding:8px; border-bottom:1px solid var(--border); cursor:pointer;">
           <input type="checkbox" name="exManualQChk" value="${q.QuestionID}" ${preselected.includes(q.QuestionID) || preselected.length === 0 ? 'checked' : ''} style="margin-top:4px;">
           <div>
-            <span class="badge badge-blue">#${idx + 1} - ${escapeHtml(q.QuestionType)}</span>
+            <span class="badge badge-blue">#${qNum} - ${escapeHtml(q.QuestionType)}</span>
             <span style="font-size:12.5px; margin-left:6px;">${escapeHtml(q.QuestionText.substring(0, 120))}</span>
           </div>
         </label>
-      `).join('');
+        `;
+      }).join('');
     }
 
     async function submitExamModal(examId) {
